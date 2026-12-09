@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="Hesley">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block titulo %}{% endblock %} · Synote</title>
+  <link rel="icon" href="/static/img/synote.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/synote.css?v={{ versao }}">
+  <script src="/static/js/tema.js?v={{ versao }}"></script>
+</head>
+<body>
+{% include "_icones.html" %}
+{% block corpo %}{% endblock %}
+<dialog id="dlg-confirmar" aria-labelledby="dlg-titulo">
+  <div class="d-corpo"><h2 id="dlg-titulo"></h2><p id="dlg-texto"></p></div>
+  <div class="d-acoes">
+    <button type="button" class="btn" id="dlg-cancelar">Cancelar</button>
+    <button type="button" class="btn primario" id="dlg-ok">Confirmar</button>
+  </div>
+</dialog>
+{% block dialogos %}{% endblock %}
+<script src="/static/js/synote.js?v={{ versao }}"></script>
+</body>
+</html>

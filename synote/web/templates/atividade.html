@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Atividade{% endblock %}
+{% block conteudo %}
+<div class="topo"><h1>Atividade</h1></div>
+
+{% if registros %}
+<div class="tabela-caixa">
+  <table>
+    <thead><tr><th>Quando</th><th>Quem</th><th>O que fez</th><th>Onde</th><th>IP</th></tr></thead>
+    <tbody>
+      {% for r in registros %}
+      <tr>
+        <td class="num sem-quebra">{{ r.em|datahora }}</td>
+        <td>{{ r.usuario_email or '—' }}</td>
+        <td>{{ acoes.get(r.acao, r.acao) }}</td>
+        <td class="suave">{% if r.alvo and ':' not in r.alvo %}{{ r.alvo }}{% endif %}</td>
+        <td class="num suave">{{ r.ip or '' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="paginacao">
+  {% if pagina > 1 %}<a class="btn" href="/atividade?pagina={{ pagina - 1 }}">{{ icone('esq') }} Mais recentes</a>{% endif %}
+  {% if tem_mais %}<a class="btn" href="/atividade?pagina={{ pagina + 1 }}">Mais antigas {{ icone('dir') }}</a>{% endif %}
+</div>
+{% else %}
+<div class="cartao"><div class="vazio">{{ icone('atividade') }}<p>Nenhum registro{{ ' nesta página' if pagina > 1 }}.</p>{% if pagina > 1 %}<a class="btn" href="/atividade">Voltar ao início</a>{% endif %}</div></div>
+{% endif %}
+{% endblock %}

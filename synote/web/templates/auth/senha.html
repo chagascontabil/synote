@@ -1,0 +1,26 @@
+{% extends "porta.html" %}
+{% block titulo %}Criar senha{% endblock %}
+{% block conteudo %}
+{% if invalido %}
+<h1>Link expirado</h1>
+<p class="sub">Este link já foi usado ou passou da validade. Peça um novo.</p>
+<a class="btn primario largo" href="/esqueci">Pedir novo link</a>
+{% else %}
+<h1>Criar senha</h1>
+<p class="sub">{{ email }}</p>
+{% if erro %}<div class="erro-campo" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></div>{% endif %}
+<form method="post" action="/senha/{{ token }}">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <div class="campo">
+    <label for="senha">Nova senha</label>
+    <input type="password" id="senha" name="senha" autocomplete="new-password" minlength="10" required autofocus>
+    <p class="ajuda">Pelo menos 10 caracteres.</p>
+  </div>
+  <div class="campo">
+    <label for="confirmar">Repita a senha</label>
+    <input type="password" id="confirmar" name="confirmar" autocomplete="new-password" minlength="10" required>
+  </div>
+  <button type="submit" class="btn primario largo">Salvar senha</button>
+</form>
+{% endif %}
+{% endblock %}

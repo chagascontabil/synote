@@ -1,0 +1,7 @@
+{$DOMINIO} {
+	encode gzip
+	request_body {
+		max_size 60MB
+	}
+	reverse_proxy app:8000
+}

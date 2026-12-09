@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Compara SPED{% endblock %}
+{% block conteudo %}
+{% set tipos_sped = {'efd_icms': 'EFD ICMS/IPI', 'efd_contrib': 'EFD-Contribuições'} %}
+<div class="topo">
+  <h1>Compara SPED</h1>
+  {% if programa_disponivel %}<a class="btn" href="/sped/programa">{{ icone('baixar') }} Programa para Windows</a>{% endif %}
+</div>
+
+<div class="grade-lado">
+  <div>
+    {% if historico %}
+    <div class="tabela-caixa">
+      <table>
+        <thead><tr><th>Empresa</th><th>Período</th><th class="dir">Divergências</th><th>Feita em</th><th></th></tr></thead>
+        <tbody>
+          {% for c in historico %}
+          {% set n = c.resumo.get('total_divergencias', 0) %}
+          <tr data-href="/sped/{{ c.id }}">
+            <td><a class="principal-txt" href="/sped/{{ c.id }}">{{ c.empresa.nome }}</a><span class="sec">{{ tipos_sped.get(c.tipo_sped, c.tipo_sped) }}</span></td>
+            <td class="num sem-quebra">{{ c.periodo_ini|data }} a {{ c.periodo_fim|data }}</td>
+            <td class="dir"><span class="selo {{ 'alerta' if n else 'ok' }} num">{{ n|inteiro if n else 'Nenhuma' }}</span></td>
+            <td class="num sem-quebra suave">{{ c.criado_em|datahora }}</td>
+            <td class="acoes">
+              {% if pode(usuario, 'operador') %}
+              <form method="post" action="/sped/{{ c.id }}/excluir">
+                <input type="hidden" name="_csrf" value="{{ csrf }}">
+                <button type="submit" class="btn liso so-icone" title="Excluir comparação" aria-label="Excluir comparação" data-confirmar="Excluir esta comparação?" data-ok="Excluir" data-perigo>{{ icone('lixeira') }}</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="cartao"><div class="vazio">{{ icone('sped') }}<p>Envie um arquivo do SPED para conferir com as notas do cofre.</p></div></div>
+    {% endif %}
+  </div>
+
+  {% if pode(usuario, 'operador') %}
+  <section class="cartao">
+    <div class="cab"><h2>Nova comparação</h2></div>
+    <div class="corpo">
+      {% if empresas %}
+      <form method="post" action="/sped" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <div class="campo">
+          <label for="empresa_id">Empresa</label>
+          <select id="empresa_id" name="empresa_id" required>
+            {% for e in empresas %}<option value="{{ e.id }}">{{ e.nome }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="campo">
+          <label for="arquivo">Arquivo do SPED (.txt)</label>
+          <input type="file" id="arquivo" name="arquivo" accept=".txt,text/plain" required>
+          <p class="ajuda">EFD ICMS/IPI ou EFD-Contribuições.</p>
+        </div>
+        <button type="submit" class="btn primario">Comparar</button>
+      </form>
+      {% else %}
+      <p class="suave espaco-baixo">Cadastre uma empresa para comparar.</p>
+      <a class="btn" href="/empresas/nova">Adicionar empresa</a>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

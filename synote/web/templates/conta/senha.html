@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Alterar senha{% endblock %}
+{% block largura %} estreito{% endblock %}
+{% block conteudo %}
+{% if not usuario.trocar_senha %}<a class="voltar" href="/conta">{{ icone('esq') }} Minha conta</a>{% endif %}
+<div class="topo">
+  <h1>Alterar senha</h1>
+  {% if usuario.trocar_senha %}<p class="sub">Crie uma nova senha para continuar.</p>{% endif %}
+</div>
+{% if erro %}<div class="erro-campo" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></div>{% endif %}
+<form method="post" action="/conta/senha" class="cartao">
+  <div class="corpo">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <div class="campo">
+      <label for="atual">Senha atual</label>
+      <input type="password" id="atual" name="atual" autocomplete="current-password" required autofocus>
+    </div>
+    <div class="campo">
+      <label for="nova">Nova senha</label>
+      <input type="password" id="nova" name="nova" autocomplete="new-password" minlength="10" required>
+      <p class="ajuda">Pelo menos 10 caracteres.</p>
+    </div>
+    <div class="campo">
+      <label for="confirmar">Repita a nova senha</label>
+      <input type="password" id="confirmar" name="confirmar" autocomplete="new-password" minlength="10" required>
+    </div>
+    <div class="form-acoes">
+      <button type="submit" class="btn primario">Salvar senha</button>
+      {% if not usuario.trocar_senha %}<a class="btn liso" href="/conta">Cancelar</a>{% endif %}
+    </div>
+  </div>
+</form>
+{% endblock %}

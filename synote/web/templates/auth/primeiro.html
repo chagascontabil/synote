@@ -1,0 +1,39 @@
+{% extends "porta.html" %}
+{% block titulo %}Primeiro acesso{% endblock %}
+{% block conteudo %}
+<h1>Primeiro acesso</h1>
+<p class="sub">Cadastre o escritório e o e-mail principal.</p>
+{% if erro %}<div class="erro-campo" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></div>{% endif %}
+<form method="post" action="/primeiro-acesso">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <div class="campo">
+    <label for="escritorio">Nome do escritório</label>
+    <input type="text" id="escritorio" name="escritorio" value="{{ escritorio or '' }}" maxlength="200" required autofocus>
+  </div>
+  <div class="campo">
+    <label for="nome">Seu nome</label>
+    <input type="text" id="nome" name="nome" value="{{ nome or '' }}" maxlength="150" autocomplete="name" required>
+  </div>
+  <div class="campo">
+    <label for="email">E-mail principal</label>
+    <input type="email" id="email" name="email" value="{{ email or '' }}" autocomplete="username" required>
+  </div>
+  <div class="campo">
+    <label for="senha">Senha</label>
+    <input type="password" id="senha" name="senha" autocomplete="new-password" minlength="10" required>
+    <p class="ajuda">Pelo menos 10 caracteres.</p>
+  </div>
+  <div class="campo">
+    <label for="confirmar">Repita a senha</label>
+    <input type="password" id="confirmar" name="confirmar" autocomplete="new-password" minlength="10" required>
+  </div>
+  {% if pede_codigo %}
+  <div class="campo">
+    <label for="codigo">Código de instalação</label>
+    <input type="text" id="codigo" name="codigo" autocomplete="off" required>
+    <p class="ajuda">Está no registro de inicialização do servidor.</p>
+  </div>
+  {% endif %}
+  <button type="submit" class="btn primario largo">Criar escritório</button>
+</form>
+{% endblock %}

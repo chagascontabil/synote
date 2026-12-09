@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block titulo %}Certificados{% endblock %}
+{% block conteudo %}
+<div class="topo"><h1>Certificados</h1></div>
+
+<div class="grade-lado">
+  <div>
+    {% if linhas %}
+    <div class="tabela-caixa">
+      <table>
+        <thead><tr><th>Titular</th><th>Validade</th><th>Situação</th><th class="dir">Empresas</th><th></th></tr></thead>
+        <tbody>
+          {% for l in linhas %}
+          <tr>
+            <td><span class="principal-txt">{{ l.c.titular }}</span><span class="sec num">{{ l.c.documento|doc }}</span></td>
+            <td class="num sem-quebra">{{ l.c.valido_ate|data }}</td>
+            <td><span class="selo {{ SELO_CERTIFICADO.get(l.sit[0], '') }}">{{ l.sit[1] }}</span></td>
+            <td class="dir num">{{ l.empresas }}</td>
+            <td class="acoes">
+              {% if pode(usuario, 'admin') %}
+              <form method="post" action="/certificados/{{ l.c.id }}/excluir">
+                <input type="hidden" name="_csrf" value="{{ csrf }}">
+                <button type="submit" class="btn liso so-icone" title="Excluir certificado" aria-label="Excluir certificado de {{ l.c.titular }}" data-confirmar="Excluir o certificado de {{ l.c.titular }}?" data-detalhe="A busca de notas das empresas que usam este certificado para. As notas já guardadas continuam no cofre." data-ok="Excluir certificado" data-perigo>{{ icone('lixeira') }}</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="cartao">
+      <div class="vazio">
+        {{ icone('certificados') }}
+        <p>Nenhum certificado guardado.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <section class="cartao">
+    <div class="cab"><h2>Enviar certificado A1</h2></div>
+    <div class="corpo">
+      <form method="post" action="/certificados" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <div class="campo">
+          <label for="arquivo">Arquivo .pfx ou .p12</label>
+          <input type="file" id="arquivo" name="arquivo" accept=".pfx,.p12,application/x-pkcs12" required>
+        </div>
+        <div class="campo">
+          <label for="senha">Senha do certificado</label>
+          <input type="password" id="senha" name="senha" autocomplete="off" required>
+        </div>
+        <div class="campo">
+          <label for="uf">UF da empresa</label>
+          <select id="uf" name="uf">
+            <option value="">—</option>
+            {% for u in ufs %}<option value="{{ u }}">{{ u }}</option>{% endfor %}
+          </select>
+          <p class="ajuda">Com a UF, a empresa é cadastrada automaticamente.</p>
+        </div>
+        <button type="submit" class="btn primario">{{ icone('cadeado') }} Guardar certificado</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

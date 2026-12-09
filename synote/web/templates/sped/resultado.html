@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titulo %}Compara SPED · {{ comp.empresa.nome }}{% endblock %}
+{% block conteudo %}
+{% set tipos_sped = {'efd_icms': 'EFD ICMS/IPI', 'efd_contrib': 'EFD-Contribuições'} %}
+{% set r = comp.resumo %}
+{% set todas = contagem.values()|sum %}
+<a class="voltar" href="/sped">{{ icone('esq') }} Compara SPED</a>
+<div class="topo">
+  <h1>{{ comp.empresa.nome }}</h1>
+  {% if todas %}<a class="btn primario" href="/sped/{{ comp.id }}/excel">{{ icone('planilha') }} Baixar em Excel</a>{% endif %}
+  <p class="sub">{{ tipos_sped.get(comp.tipo_sped, comp.tipo_sped) }} · <span class="num">{{ comp.periodo_ini|data }} a {{ comp.periodo_fim|data }}</span> · {{ comp.arquivo_nome }}</p>
+</div>
+
+<div class="numeros">
+  <div class="numero"><span>Notas no SPED</span><b>{{ r.get('total_sped', 0)|inteiro }}</b></div>
+  <div class="numero"><span>Notas no cofre</span><b>{{ r.get('total_cofre', 0)|inteiro }}</b></div>
+  <div class="numero"><span>Conferem</span><b>{{ r.get('conferidos', 0)|inteiro }}</b></div>
+  <div class="numero{{ ' atencao' if r.get('total_divergencias') }}"><span>Divergências</span><b>{{ r.get('total_divergencias', 0)|inteiro }}</b></div>
+</div>
+
+{% for a in r.get('avisos', []) %}
+<div class="aviso info espaco">{{ icone('info') }}<p>{{ a }}</p></div>
+{% endfor %}
+
+{% if todas %}
+<div class="chips espaco">
+  <a class="selo{{ ' marca-s' if not categoria }}" href="/sped/{{ comp.id }}">Todas · {{ todas|inteiro }}</a>
+  {% for codigo, rotulo in nomes.items() %}{% if contagem.get(codigo) %}
+  <a class="selo{{ ' marca-s' if categoria == codigo }}" href="/sped/{{ comp.id }}?categoria={{ codigo }}">{{ rotulo }} · {{ contagem[codigo]|inteiro }}</a>
+  {% endif %}{% endfor %}
+</div>
+
+<div class="tabela-caixa">
+  <table>
+    <thead><tr><th>Divergência</th><th>Nota</th><th>Data</th><th>Emitente ou destinatário</th><th class="dir">Valor no XML</th><th class="dir">Valor no SPED</th><th>Detalhe</th></tr></thead>
+    <tbody>
+      {% for d in divergencias %}
+      <tr>
+        <td class="sem-quebra"><span class="selo {{ 'info' if d.categoria in ('resumo_sem_xml', 'cancelada_nao_escriturada') else 'alerta' }}">{{ nomes.get(d.categoria, d.categoria) }}</span></td>
+        <td class="sem-quebra">
+          {% if d.chave %}<a class="principal-txt" href="/notas?busca={{ d.chave }}">{{ d.numero or '—' }}</a>{% else %}<span class="principal-txt">{{ d.numero or '—' }}</span>{% endif %}
+          <span class="sec">{% if d.modelo %}mod. {{ d.modelo }}{% endif %}{% if d.serie %} · série {{ d.serie }}{% endif %}{% if d.operacao %} · {{ 'entrada' if d.operacao == 'entrada' else 'saída' }}{% endif %}</span>
+        </td>
+        <td class="num sem-quebra">{% if d.data %}{{ d.data[8:10] }}/{{ d.data[5:7] }}/{{ d.data[:4] }}{% else %}—{% endif %}</td>
+        <td><span class="principal-txt normal">{{ d.participante or '—' }}</span></td>
+        <td class="dir num sem-quebra">{{ d.valor_xml|moeda if d.valor_xml is not none else '—' }}</td>
+        <td class="dir num sem-quebra">{{ d.valor_sped|moeda if d.valor_sped is not none else '—' }}</td>
+        <td class="suave">{{ d.detalhe or '' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if total > divergencias|length %}
+<p class="fraco espaco">Mostrando {{ divergencias|length|inteiro }} de {{ total|inteiro }}. <a href="/sped/{{ comp.id }}/excel">Baixe o Excel</a> para ver todas.</p>
+{% endif %}
+{% else %}
+<div class="cartao espaco"><div class="vazio">{{ icone('ok') }}<p>Nenhuma divergência. O SPED confere com as notas do cofre.</p></div></div>
+{% endif %}
+{% endblock %}

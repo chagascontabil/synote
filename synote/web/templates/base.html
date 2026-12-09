@@ -1,0 +1,48 @@
+{% extends "raiz.html" %}
+{% block corpo %}
+{% set manifestando = caminho == '/notas' and request.query_params.get('manifestacao') == 'pendente' %}
+<div class="app">
+  <aside class="lateral">
+    <a class="marca" href="/">{% include "_marca.html" %}Synote</a>
+    <nav class="nav" aria-label="Menu principal">
+      <a href="/"{% if caminho == '/' %} class="ativo" aria-current="page"{% endif %}>{{ icone('inicio') }}<span class="txt">Início</span>{% if alertas_abertos %}<span class="conta" title="Avisos em aberto">{{ alertas_abertos }}</span>{% endif %}</a>
+      <a href="/notas"{% if caminho.startswith('/notas') and not manifestando %} class="ativo" aria-current="page"{% endif %}>{{ icone('notas') }}<span class="txt">Notas</span></a>
+      <a href="/notas?manifestacao=pendente"{% if manifestando %} class="ativo" aria-current="page"{% endif %}>{{ icone('manifestacao') }}<span class="txt">Manifestação</span></a>
+      <a href="/empresas"{% if caminho.startswith('/empresas') %} class="ativo" aria-current="page"{% endif %}>{{ icone('empresas') }}<span class="txt">Empresas</span></a>
+      {% if pode(usuario, 'operador') %}
+      <a href="/certificados"{% if caminho.startswith('/certificados') %} class="ativo" aria-current="page"{% endif %}>{{ icone('certificados') }}<span class="txt">Certificados</span></a>
+      {% endif %}
+      <a href="/sped"{% if caminho.startswith('/sped') %} class="ativo" aria-current="page"{% endif %}>{{ icone('sped') }}<span class="txt">Compara SPED</span></a>
+      {% if pode(usuario, 'admin') %}
+      <div class="nav-rotulo">Escritório</div>
+      <a href="/integracoes"{% if caminho.startswith('/integracoes') %} class="ativo" aria-current="page"{% endif %}>{{ icone('integracoes') }}<span class="txt">Integrações</span></a>
+      <a href="/usuarios"{% if caminho.startswith('/usuarios') %} class="ativo" aria-current="page"{% endif %}>{{ icone('usuarios') }}<span class="txt">Usuários</span></a>
+      <a href="/atividade"{% if caminho.startswith('/atividade') %} class="ativo" aria-current="page"{% endif %}>{{ icone('atividade') }}<span class="txt">Atividade</span></a>
+      {% endif %}
+      {% if usuario.superadmin %}
+      <a href="/escritorios"{% if caminho.startswith('/escritorios') %} class="ativo" aria-current="page"{% endif %}>{{ icone('escritorios') }}<span class="txt">Escritórios</span></a>
+      {% endif %}
+    </nav>
+    <div class="lateral-fim">
+      <a class="eu" href="/conta" title="Minha conta">
+        <span class="avatar">{{ usuario.nome[:1]|upper }}</span>
+        <span class="quem"><b>{{ usuario.nome }}</b><span>{{ usuario.tenant.nome }}</span></span>
+      </a>
+      <div class="lateral-acoes">
+        <button type="button" class="btn liso so-icone" data-tema title="Tema claro ou escuro" aria-label="Alternar tema claro ou escuro">{{ icone('tema') }}</button>
+        <form method="post" action="/sair" class="empurra">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <button type="submit" class="btn liso">{{ icone('sair') }}<span class="txt">Sair</span></button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <main class="principal">
+    <div class="conteudo{% block largura %}{% endblock %}">
+      {% if simulado %}<div class="faixa">Modo demonstração: as consultas à SEFAZ são simuladas.</div>{% endif %}
+      {% include "_aviso.html" %}
+      {% block conteudo %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

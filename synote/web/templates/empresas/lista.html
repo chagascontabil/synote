@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block titulo %}Empresas{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Empresas</h1>
+  {% if pode(usuario, 'operador') %}<a class="btn primario" href="/empresas/nova">{{ icone('mais') }} Adicionar empresa</a>{% endif %}
+</div>
+
+{% if linhas or busca %}
+<form class="filtros" method="get" action="/empresas">
+  <div class="busca">
+    {{ icone('busca') }}
+    <input type="search" name="busca" value="{{ busca }}" placeholder="Nome ou CNPJ" aria-label="Buscar empresas">
+  </div>
+  {% if busca %}<a href="/empresas">Limpar busca</a>{% endif %}
+</form>
+{% endif %}
+
+{% if linhas %}
+<div class="tabela-caixa">
+  <table>
+    <thead>
+      <tr><th>Empresa</th><th>UF</th><th>Certificado</th><th class="dir">Notas</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for l in linhas %}
+      <tr data-href="/empresas/{{ l.e.id }}">
+        <td>
+          <a class="principal-txt" href="/empresas/{{ l.e.id }}">{{ l.e.razao_social }}</a>
+          <span class="sec num">{{ l.e.documento|doc }}{% if l.e.fantasia %} · {{ l.e.fantasia }}{% endif %}</span>
+        </td>
+        <td>{{ l.e.uf }}</td>
+        <td><span class="selo {{ SELO_CERTIFICADO.get(l.cert[0], '') }}">{{ l.cert[1] }}</span></td>
+        <td class="dir num">{{ l.notas|inteiro }}</td>
+        <td class="acoes">{% if not l.e.ativo %}<span class="selo">Inativa</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="cartao">
+  <div class="vazio">
+    {{ icone('empresas') }}
+    {% if busca %}
+    <p>Nenhuma empresa encontrada.</p>
+    <a class="btn" href="/empresas">Limpar busca</a>
+    {% else %}
+    <p>Nenhuma empresa cadastrada.</p>
+    {% if pode(usuario, 'operador') %}
+    <div class="linha centro">
+      <a class="btn primario" href="/certificados">{{ icone('enviar') }} Enviar certificado</a>
+      <a class="btn" href="/empresas/nova">Adicionar empresa</a>
+    </div>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

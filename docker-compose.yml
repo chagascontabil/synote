@@ -1,0 +1,61 @@
+# Synote em produção: PostgreSQL + aplicação + HTTPS automático (Caddy).
+# Uso:  cp .env.example .env  (preencha)  &&  docker compose up -d --build
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: synote
+      POSTGRES_USER: synote
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U synote"]
+      interval: 10s
+      retries: 6
+    networks: [interna]
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SYNOTE_TRUSTED_PROXIES: 172.28.0.10
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - dados:/dados
+      - ./dist:/app/dist:ro   # Compara SPED para Windows (download em Compara SPED)
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [interna]
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMINIO: ${DOMINIO:?defina DOMINIO no .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    depends_on: [app]
+    networks:
+      interna:
+        ipv4_address: 172.28.0.10
+
+volumes:
+  banco:
+  dados:
+  caddy:
+
+networks:
+  interna:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block titulo %}{{ empresa.nome }}{% endblock %}
+{% block conteudo %}
+{% set sem_cert = cert_sit[0] in ('ausente', 'vencido') and not simulado %}
+<a class="voltar" href="/empresas">{{ icone('esq') }} Empresas</a>
+<div class="topo">
+  <h1>{{ empresa.razao_social }}</h1>
+  <a class="btn" href="/notas?empresa={{ empresa.id }}">{{ icone('notas') }} Ver notas</a>
+  {% if pode(usuario, 'operador') %}
+  <form method="post" action="/empresas/{{ empresa.id }}/buscar">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <button type="submit" class="btn"{{ ' disabled' if sem_cert or not empresa.ativo }}>{{ icone('atualizar') }} Buscar agora</button>
+  </form>
+  <a class="btn" href="/empresas/{{ empresa.id }}/editar">{{ icone('editar') }} Editar</a>
+  {% endif %}
+  <p class="sub num">{{ empresa.documento|doc }} · {{ empresa.uf }}{% if empresa.fantasia %} · {{ empresa.fantasia }}{% endif %}{% if not empresa.ativo %} · <span class="selo">Inativa</span>{% endif %}</p>
+</div>
+
+<div class="grade-lado">
+  <div class="pilha">
+    <section class="cartao">
+      <div class="cab"><h2>Busca automática</h2><span class="fraco num">{{ total|inteiro }} nota{{ 's' if total != 1 }} no cofre</span></div>
+      <ul class="lista-simples">
+        {% for codigo, rotulo, campo in servicos %}
+        {% set c = controles.get(codigo) %}
+        <li>
+          <span class="txt">{{ rotulo }}
+            {% if empresa[campo] and c and c.ultima_consulta_em %}<small>Última busca: {{ c.ultima_consulta_em|datahora }}{% if c.total_docs %} · {{ c.total_docs|inteiro }} recebida{{ 's' if c.total_docs != 1 }}{% endif %}</small>{% endif %}
+            {% if empresa[campo] and c and c.erros_seguidos and c.ultimo_motivo %}<small>{{ c.ultimo_motivo }}</small>{% endif %}
+          </span>
+          {% if not empresa[campo] %}<span class="selo">Desligada</span>
+          {% elif sem_cert %}<span class="selo alerta">Sem certificado</span>
+          {% elif not c or not c.ultima_consulta_em %}<span class="selo info">Aguardando</span>
+          {% elif c.erros_seguidos %}<span class="selo erro">Com erro</span>
+          {% else %}<span class="selo ok">Em dia</span>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="cartao" id="saidas">
+      <div class="cab">
+        <h2>NF-e emitidas</h2>
+        {% if pendentes %}<a href="/notas?empresa={{ empresa.id }}&amp;operacao=saida&amp;xml=resumo">{{ pendentes|inteiro }} aguardando XML</a>{% endif %}
+      </div>
+      {% if series %}
+      <div class="corpo sem-borda">
+        <table>
+          <thead><tr><th>Série</th><th class="dir">Última nota</th><th class="dir">Encontradas</th><th>Números sem nota</th><th></th></tr></thead>
+          <tbody>
+            {% for s in series %}
+            <tr>
+              <td>{{ s.serie }} <span class="sec">{{ 'NFC-e' if s.modelo == '65' else 'NF-e' }}</span></td>
+              <td class="dir num">{{ s.ultimo_numero|inteiro }}</td>
+              <td class="dir num">{{ s.encontradas|inteiro }}</td>
+              <td class="num quebra">{% if faltantes.get(s.id) %}{{ faltantes[s.id]|join(', ') }}{% else %}—{% endif %}</td>
+              <td class="acoes">
+                {% if pode(usuario, 'operador') %}
+                <form method="post" action="/empresas/{{ empresa.id }}/saidas/{{ s.id }}/remover">
+                  <input type="hidden" name="_csrf" value="{{ csrf }}">
+                  <button type="submit" class="btn liso so-icone" title="Parar de buscar esta série" aria-label="Parar de buscar a série {{ s.serie }}" data-confirmar="Parar de buscar a série {{ s.serie }}?" data-detalhe="As notas já encontradas continuam no cofre." data-ok="Parar busca" data-perigo>{{ icone('lixeira') }}</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+      {% if pode(usuario, 'operador') %}
+      <div class="corpo{{ ' borda-cima' if series }}">
+        <form method="post" action="/empresas/{{ empresa.id }}/saidas" enctype="multipart/form-data">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <p class="suave espaco-baixo">Informe uma nota emitida de cada série. O Synote localiza as seguintes na SEFAZ.</p>
+          {% if pendentes %}
+          <p class="suave espaco-baixo">XML completo: {% if escritorio and escritorio.id != empresa.id %}inclua o CNPJ <b class="num">{{ escritorio.documento|doc }}</b> no autXML do emissor{% else %}inclua o CNPJ do escritório no autXML do emissor{% endif %}, use o <a href="/integracoes">programa de envio</a> ou <a href="/notas/enviar">envie os arquivos</a>.</p>
+          {% endif %}
+          <div class="campos-2">
+            <div class="campo">
+              <label for="arquivo">XML da nota</label>
+              <input type="file" id="arquivo" name="arquivo" accept=".xml,application/xml,text/xml">
+            </div>
+            <div class="campo">
+              <label for="chave">ou chave de acesso</label>
+              <input type="text" id="chave" name="chave" class="mono" inputmode="numeric" maxlength="60" placeholder="44 dígitos">
+            </div>
+          </div>
+          <button type="submit" class="btn"{{ ' disabled' if sem_cert }}>Adicionar série</button>
+        </form>
+      </div>
+      {% elif not series %}
+      <div class="vazio compacto"><p>Nenhuma série configurada.</p></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="pilha">
+    <section class="cartao">
+      <div class="cab"><h2>Certificado</h2><span class="selo {{ SELO_CERTIFICADO.get(cert_sit[0], '') }}">{{ cert_sit[1] }}</span></div>
+      <div class="corpo">
+        {% if cert %}
+        <dl class="dados curto">
+          <dt>Titular</dt><dd>{{ cert.titular }}</dd>
+          <dt>Validade</dt><dd class="num">{{ cert.valido_ate|data }}</dd>
+        </dl>
+        {% else %}
+        <p class="suave">Sem certificado, o Synote não consegue buscar as notas desta empresa.</p>
+        {% endif %}
+        {% if pode(usuario, 'operador') %}<a class="btn espaco-cima" href="/certificados">{{ 'Trocar certificado' if cert else 'Enviar certificado' }}</a>{% endif %}
+      </div>
+    </section>
+
+    <section class="cartao">
+      <div class="cab"><h2>Cadastro</h2></div>
+      <div class="corpo">
+        <dl class="dados curto">
+          <dt>Inscrição estadual</dt><dd class="num">{{ empresa.ie or '—' }}</dd>
+          <dt>Inscrição municipal</dt><dd class="num">{{ empresa.im or '—' }}</dd>
+          <dt>Código no Domínio</dt><dd class="num">{{ empresa.codigo_erp or '—' }}</dd>
+        </dl>
+      </div>
+    </section>
+
+    {% if pode(usuario, 'admin') %}
+    <section class="cartao">
+      <div class="cab"><h2>Excluir empresa</h2></div>
+      <div class="corpo">
+        <form method="post" action="/empresas/{{ empresa.id }}/excluir">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <div class="campo">
+            <label for="confirmar">Digite o CNPJ ou CPF para confirmar</label>
+            <input type="text" id="confirmar" name="confirmar" autocomplete="off" required>
+            <p class="ajuda">Todas as notas desta empresa são apagadas do cofre.</p>
+          </div>
+          <button type="submit" class="btn perigo" data-confirmar="Excluir {{ empresa.nome }}?" data-detalhe="A empresa e todas as notas dela serão apagadas. Não dá para desfazer." data-ok="Excluir empresa" data-perigo>Excluir empresa</button>
+        </form>
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

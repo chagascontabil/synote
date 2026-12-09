@@ -1,0 +1,11 @@
+{% extends "raiz.html" %}
+{% block corpo %}
+<main class="porta">
+  <div class="porta-caixa">
+    <a class="marca" href="/">{% include "_marca.html" %}Synote</a>
+    {% include "_aviso.html" %}
+    <div class="cartao"><div class="corpo">{% block conteudo %}{% endblock %}</div></div>
+    <p class="rodape">{% block rodape %}{% endblock %}</p>
+  </div>
+</main>
+{% endblock %}

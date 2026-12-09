@@ -1,0 +1,23 @@
+{% extends "porta.html" %}
+{% block titulo %}Nova senha{% endblock %}
+{% block conteudo %}
+<h1>Nova senha</h1>
+{% if not email_ok %}
+<p class="sub">Peça ao responsável pelo seu escritório um link para criar uma nova senha.</p>
+<a class="btn largo" href="/entrar">Voltar</a>
+{% elif enviado %}
+<p class="sub">Se o e-mail estiver cadastrado, você receberá um link para criar a nova senha.</p>
+<a class="btn largo" href="/entrar">Voltar</a>
+{% else %}
+<p class="sub">Informe seu e-mail para receber o link.</p>
+<form method="post" action="/esqueci">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <div class="campo">
+    <label for="email">E-mail</label>
+    <input type="email" id="email" name="email" autocomplete="username" required autofocus>
+  </div>
+  <button type="submit" class="btn primario largo">Enviar link</button>
+</form>
+{% endif %}
+{% endblock %}
+{% block rodape %}{% if email_ok and not enviado %}<a href="/entrar">Voltar para a entrada</a>{% endif %}{% endblock %}

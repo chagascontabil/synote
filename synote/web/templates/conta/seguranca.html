@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titulo %}Verificação em duas etapas{% endblock %}
+{% block largura %} estreito{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="/conta">{{ icone('esq') }} Minha conta</a>
+<div class="topo"><h1>Verificação em duas etapas</h1></div>
+
+{% if codigos %}
+<section class="cartao">
+  <div class="corpo">
+    <p class="espaco-baixo"><b>Ativada.</b> Guarde estes códigos de recuperação. Cada um vale uma vez, caso você fique sem o celular.</p>
+    <code class="codigo colunas" id="codigos">{% for c in codigos %}{{ c }}{% if not loop.last %}
+{% endif %}{% endfor %}</code>
+    <div class="form-acoes">
+      <button type="button" class="btn" data-copiar="#codigos">Copiar</button>
+      <a class="btn primario" href="/conta">Já guardei</a>
+    </div>
+  </div>
+</section>
+
+{% elif usuario.totp_ativo %}
+<section class="cartao">
+  <div class="corpo">
+    <p class="espaco-baixo"><span class="selo ok">Ativa</span> Ao entrar, o Synote pede o código do seu aplicativo autenticador.</p>
+    {% if usuario.tenant.exigir_2fa %}
+    <p class="suave">O escritório exige a verificação em duas etapas.</p>
+    {% else %}
+    <form method="post" action="/conta/seguranca">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="hidden" name="acao" value="desativar">
+      <div class="campo">
+        <label for="senha">Sua senha</label>
+        <input type="password" id="senha" name="senha" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn perigo">Desativar</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+{% else %}
+<section class="cartao">
+  <div class="corpo">
+    <p class="espaco-baixo">Leia o código com um aplicativo autenticador, como Google Authenticator ou Microsoft Authenticator.</p>
+    <div class="qr">{{ qr|safe }}</div>
+    <p class="fraco centro-txt espaco-baixo">Ou digite a chave: <span class="mono">{{ segredo }}</span></p>
+    <form method="post" action="/conta/seguranca">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="hidden" name="acao" value="ativar">
+      <div class="campo">
+        <label for="codigo">Código de 6 dígitos mostrado no aplicativo</label>
+        <input type="text" id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
+      </div>
+      <button type="submit" class="btn primario">Ativar</button>
+    </form>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

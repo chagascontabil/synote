@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block titulo %}Minha conta{% endblock %}
+{% block largura %} medio{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Minha conta</h1>
+  <p class="sub">{{ usuario.email }} · {{ PAPEIS.get(usuario.papel, usuario.papel) }} · {{ usuario.tenant.nome }}</p>
+</div>
+
+<div class="pilha">
+  <form method="post" action="/conta" class="cartao">
+    <div class="corpo">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <div class="campo">
+        <label for="nome">Nome</label>
+        <input type="text" id="nome" name="nome" value="{{ usuario.nome }}" maxlength="150" autocomplete="name" required>
+      </div>
+      <button type="submit" class="btn primario">Salvar</button>
+    </div>
+  </form>
+
+  <section class="cartao">
+    <div class="cab"><h2>Segurança</h2></div>
+    <ul class="lista-simples">
+      <li><span class="txt">Senha</span><a class="btn" href="/conta/senha">Alterar senha</a></li>
+      <li>
+        <span class="txt">Verificação em duas etapas</span>
+        <span class="selo {{ 'ok' if usuario.totp_ativo else '' }}">{{ 'Ativa' if usuario.totp_ativo else 'Desativada' }}</span>
+        <a class="btn" href="/conta/seguranca">{{ 'Gerenciar' if usuario.totp_ativo else 'Ativar' }}</a>
+      </li>
+    </ul>
+  </section>
+
+  <section class="cartao">
+    <div class="cab">
+      <h2>Acessos abertos</h2>
+      {% if sessoes|length > 1 %}
+      <form method="post" action="/conta/sessoes/encerrar">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <button type="submit" class="btn">Encerrar os outros</button>
+      </form>
+      {% endif %}
+    </div>
+    <ul class="lista-simples">
+      {% for s in sessoes %}
+      <li>
+        <span class="txt">{{ s.user_agent|navegador }}<small class="num">{{ s.ip or '' }} · {{ s.ultimo_uso_em|datahora }}</small></span>
+        {% if s.id == sessao_id %}<span class="selo marca-s">Este acesso</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

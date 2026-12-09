@@ -1,0 +1,23 @@
+{% extends "porta.html" %}
+{% block titulo %}Código de verificação{% endblock %}
+{% block conteudo %}
+<h1>Código de verificação</h1>
+<p class="sub">Digite o código do aplicativo autenticador.</p>
+{% if erro %}<div class="erro-campo" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></div>{% endif %}
+<form method="post" action="/entrar/codigo">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <input type="hidden" name="proximo" value="{{ proximo or '' }}">
+  <div class="campo">
+    <label for="codigo">Código</label>
+    <input type="text" id="codigo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="20" required autofocus>
+    <p class="ajuda">Sem o celular? Use um código de recuperação.</p>
+  </div>
+  <button type="submit" class="btn primario largo">Continuar</button>
+</form>
+{% endblock %}
+{% block rodape %}
+<form method="post" action="/sair">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <button type="submit" class="btn liso">Entrar com outro e-mail</button>
+</form>
+{% endblock %}

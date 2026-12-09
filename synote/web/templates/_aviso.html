@@ -1,0 +1,7 @@
+{% if aviso %}
+<div class="aviso{{ ' erro' if aviso[0] == 'erro' else (' info' if aviso[0] == 'info' else '') }}" role="status"{% if aviso[0] == 'ok' %} data-some{% endif %}>
+  {{ icone('alerta' if aviso[0] == 'erro' else ('info' if aviso[0] == 'info' else 'ok')) }}
+  <p>{{ aviso[1] }}</p>
+  <button type="button" data-fechar aria-label="Fechar aviso">{{ icone('x') }}</button>
+</div>
+{% endif %}

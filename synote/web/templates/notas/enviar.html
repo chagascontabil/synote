@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Enviar XML{% endblock %}
+{% block largura %} medio{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="/notas">{{ icone('esq') }} Notas</a>
+<div class="topo"><h1>Enviar XML</h1></div>
+
+{% if resultado is defined and resultado is not none %}
+<div class="aviso{{ ' alerta' if not resultado.total else '' }}" role="status">
+  {{ icone('ok' if resultado.total else 'info') }}
+  <p>
+    {% if recebidos == 0 %}Nenhum arquivo recebido.
+    {% else %}
+    {{ resultado.novos|inteiro }} nota{{ 's' if resultado.novos != 1 }} nova{{ 's' if resultado.novos != 1 }}{% if resultado.atualizados %} · {{ resultado.atualizados|inteiro }} atualizada{{ 's' if resultado.atualizados != 1 }}{% endif %}{% if resultado.eventos %} · {{ resultado.eventos|inteiro }} evento{{ 's' if resultado.eventos != 1 }}{% endif %}{% if resultado.ignorados %} · {{ resultado.ignorados|inteiro }} já estava{{ 'm' if resultado.ignorados != 1 }} no cofre{% endif %}.
+    {% endif %}
+    {% if resultado.novos or resultado.atualizados %}<a href="/notas">Ver notas</a>{% endif %}
+  </p>
+</div>
+{% if resultado.sem_empresa %}
+<div class="aviso alerta">
+  {{ icone('alerta') }}
+  <p>{{ resultado.sem_empresa|inteiro }} arquivo{{ 's' if resultado.sem_empresa != 1 }} de empresa não cadastrada. <a href="/empresas/nova">Adicionar empresa</a></p>
+</div>
+{% endif %}
+{% if resultado.erros %}
+<div class="aviso erro">
+  {{ icone('alerta') }}
+  <p>{% for e in resultado.erros[:8] %}{{ e }}{% if not loop.last %}<br>{% endif %}{% endfor %}{% if resultado.erros|length > 8 %}<br>e mais {{ resultado.erros|length - 8 }}.{% endif %}</p>
+</div>
+{% endif %}
+{% endif %}
+
+<div class="pilha">
+  <form method="post" action="/notas/enviar" enctype="multipart/form-data">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label class="soltar">
+      {{ icone('enviar') }}
+      <b>Solte os arquivos aqui ou clique para escolher</b>
+      <span>XML ou ZIP, de qualquer empresa cadastrada</span>
+      <span class="escolhidos" aria-live="polite"></span>
+      <input type="file" name="arquivos" multiple accept=".xml,.zip,application/xml,text/xml,application/zip" required>
+    </label>
+    <div class="form-acoes"><button type="submit" class="btn primario">Enviar arquivos</button></div>
+  </form>
+
+  {% if empresas %}
+  <section class="cartao">
+    <div class="cab"><h2>Baixar pela chave de acesso</h2></div>
+    <div class="corpo">
+      <form method="post" action="/notas/chave">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <div class="campos-chave">
+          <div class="campo">
+            <label for="empresa_id">Empresa</label>
+            <select id="empresa_id" name="empresa_id" required>
+              {% for e in empresas %}<option value="{{ e.id }}">{{ e.nome }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="campo">
+            <label for="chave">Chave de acesso</label>
+            <input type="text" id="chave" name="chave" class="mono" inputmode="numeric" maxlength="60" placeholder="44 dígitos" required>
+          </div>
+        </div>
+        <button type="submit" class="btn">Baixar da SEFAZ</button>
+      </form>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block titulo %}Início{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Início</h1>
+  {% if ultima %}<span class="fraco">Última busca na SEFAZ: {{ ultima|datahora }}</span>{% endif %}
+</div>
+
+{% if n.empresas == 0 %}
+<div class="cartao">
+  <div class="vazio">
+    {{ icone('certificados') }}
+    <p>Envie o certificado digital A1 de uma empresa.<br>O Synote cadastra a empresa e começa a buscar as notas.</p>
+    {% if pode(usuario, 'operador') %}
+    <div class="linha centro">
+      <a class="btn primario" href="/certificados">{{ icone('enviar') }} Enviar certificado</a>
+      <a class="btn" href="/empresas/nova">Adicionar empresa sem certificado</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% else %}
+<div class="numeros">
+  <a class="numero" href="/notas?de={{ mes_ini }}"><span>Notas no mês</span><b>{{ n.mes|inteiro }}</b></a>
+  <a class="numero" href="/notas?operacao=entrada&amp;de={{ mes_ini }}"><span>Entradas</span><b>{{ n.entradas|inteiro }}</b></a>
+  <a class="numero" href="/notas?operacao=saida&amp;de={{ mes_ini }}"><span>Saídas</span><b>{{ n.saidas|inteiro }}</b></a>
+  <a class="numero{{ ' atencao' if n.manifestar }}" href="/notas?manifestacao=pendente"><span>A manifestar</span><b>{{ n.manifestar|inteiro }}</b></a>
+  <a class="numero{{ ' atencao' if n.sem_xml }}" href="/notas?xml=resumo"><span>Sem XML</span><b>{{ n.sem_xml|inteiro }}</b></a>
+</div>
+
+<div class="grade-lado espaco">
+  <div class="pilha">
+    <section class="cartao">
+      <div class="cab">
+        <h2>Últimos 14 dias</h2>
+        <div class="legenda"><span><i></i>Entradas</span><span><i class="s"></i>Saídas</span></div>
+      </div>
+      <div class="corpo">
+        <svg class="grafico" viewBox="0 0 560 120" preserveAspectRatio="none" role="img" aria-label="Notas por dia nos últimos 14 dias">
+          {% for g in grafico %}
+          <g>
+            <title>{{ g.dia }}: {{ g.entradas }} entradas, {{ g.saidas }} saídas</title>
+            <rect class="g-e" x="{{ loop.index0 * 40 + 8 }}" y="{{ 100 - g.h_e }}" width="11" height="{{ g.h_e }}" rx="2"/>
+            <rect class="g-s" x="{{ loop.index0 * 40 + 21 }}" y="{{ 100 - g.h_s }}" width="11" height="{{ g.h_s }}" rx="2"/>
+            {% if loop.index0 % 2 == 1 %}<text x="{{ loop.index0 * 40 + 20 }}" y="116" text-anchor="middle">{{ g.dia }}</text>{% endif %}
+          </g>
+          {% endfor %}
+        </svg>
+      </div>
+    </section>
+
+    <section class="cartao">
+      <div class="cab"><h2>Chegaram agora</h2><a href="/notas">Ver todas</a></div>
+      {% if recentes %}
+      <div class="corpo sem-borda">
+        <table>
+          <tbody>
+          {% for d in recentes %}
+          <tr data-href="/notas/{{ d.id }}">
+            <td><a class="principal-txt" href="/notas/{{ d.id }}">{{ TIPOS.get(d.tipo, d.tipo) }} {{ d.numero or '' }}</a><span class="sec">{{ d.empresa.nome }}</span></td>
+            <td><span class="principal-txt">{{ (d.emit_nome if d.operacao == 'entrada' else d.dest_nome) or '—' }}</span><span class="sec">{{ 'Entrada' if d.operacao == 'entrada' else 'Saída' }} · {{ d.emitido_em|data }}</span></td>
+            <td class="dir num sem-quebra">{{ d.valor|moeda }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="vazio"><p>As notas aparecem aqui assim que a primeira busca terminar.</p></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="pilha">
+    <section class="cartao">
+      <div class="cab"><h2>Atenção</h2></div>
+      {% if alertas or vencendo or pendentes_saida %}
+      <ul class="lista-simples">
+        {% if vencendo %}
+        <li><span class="ponto alerta"></span><span class="txt"><a href="/certificados">{{ vencendo }} certificado{{ 's' if vencendo != 1 }} vence{{ 'm' if vencendo != 1 }} em até 30 dias</a></span></li>
+        {% endif %}
+        {% if pendentes_saida %}
+        <li><span class="ponto"></span><span class="txt"><a href="/notas?operacao=saida&amp;xml=resumo">{{ pendentes_saida|inteiro }} nota{{ 's' if pendentes_saida != 1 }} de saída aguardando XML</a></span></li>
+        {% endif %}
+        {% for a in alertas %}
+        <li>
+          <span class="ponto {{ {'erro': 'erro', 'aviso': 'alerta'}.get(a.severidade, '') }}"></span>
+          <span class="txt">{{ a.mensagem }}<small>{{ a.atualizado_em|datahora }}</small></span>
+          {% if pode(usuario, 'operador') %}
+          <form method="post" action="/alertas/{{ a.id }}/resolver">
+            <input type="hidden" name="_csrf" value="{{ csrf }}">
+            <button type="submit" class="btn liso so-icone" title="Marcar como resolvido" aria-label="Marcar como resolvido">{{ icone('ok') }}</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="vazio compacto">{{ icone('ok') }}<p>Tudo em ordem.</p></div>
+      {% endif %}
+    </section>
+
+    <section class="cartao">
+      <div class="cab"><h2>Empresas</h2><a href="/empresas">Ver todas</a></div>
+      <ul class="lista-simples">
+        <li><span class="txt">Ativas</span><b class="num">{{ n.empresas|inteiro }}</b></li>
+        <li><span class="txt">Notas nas últimas 24 horas</span><b class="num">{{ n.novas|inteiro }}</b></li>
+      </ul>
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block titulo %}Usuários{% endblock %}
+{% block conteudo %}
+<div class="topo"><h1>Usuários</h1>
+  {% if usuario.papel == 'dono' %}
+  <form method="post" action="/usuarios/duas-etapas">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <button type="submit" class="btn" name="exigir" value="{{ '' if usuario.tenant.exigir_2fa else '1' }}">{{ 'Tornar duas etapas opcional' if usuario.tenant.exigir_2fa else 'Exigir duas etapas de todos' }}</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if convite_enviado %}
+<div class="aviso" role="status">{{ icone('ok') }}<p>Convite enviado para {{ link_para.email }}.</p></div>
+{% elif link %}
+<div class="cartao espaco-baixo">
+  <div class="corpo">
+    <p class="espaco-baixo">Envie este link para <b>{{ link_para.nome }}</b> criar a senha:</p>
+    <div class="copiar"><code class="codigo" id="link-senha">{{ link }}</code><button type="button" class="btn" data-copiar="#link-senha">Copiar</button></div>
+  </div>
+</div>
+{% endif %}
+
+<div class="grade-lado">
+  <div class="tabela-caixa">
+    <table>
+      <thead><tr><th>Nome</th><th>Perfil</th><th>Último acesso</th><th></th></tr></thead>
+      <tbody>
+        {% for u in lista %}
+        <tr data-href="/usuarios/{{ u.id }}">
+          <td><a class="principal-txt" href="/usuarios/{{ u.id }}">{{ u.nome }}</a><span class="sec">{{ u.email }}</span></td>
+          <td><span class="selo{{ ' marca-s' if u.papel == 'dono' }}">{{ PAPEIS.get(u.papel, u.papel) }}</span></td>
+          <td class="num sem-quebra">{{ u.ultimo_login_em|datahora if u.ultimo_login_em else 'Nunca entrou' }}</td>
+          <td class="acoes">{% if not u.ativo %}<span class="selo">Inativo</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <section class="cartao">
+    <div class="cab"><h2>Adicionar usuário</h2></div>
+    <div class="corpo">
+      <form method="post" action="/usuarios">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <div class="campo">
+          <label for="nome">Nome</label>
+          <input type="text" id="nome" name="nome" maxlength="150" required>
+        </div>
+        <div class="campo">
+          <label for="email">E-mail</label>
+          <input type="email" id="email" name="email" maxlength="254" autocomplete="off" required>
+          <p class="ajuda">Cada e-mail pertence a um único escritório.</p>
+        </div>
+        <div class="campo">
+          <label for="papel">Perfil</label>
+          <select id="papel" name="papel" data-mostra>
+            {% for p in papeis %}<option value="{{ p }}"{{ ' selected' if p == 'operador' }}>{{ PAPEIS.get(p, p) }}</option>{% endfor %}
+          </select>
+        </div>
+        {% if empresas %}
+        <div class="campo" data-quando="cliente">
+          <span class="rotulo">Empresas que o cliente pode ver</span>
+          <div class="rolagem">
+            {% for e in empresas %}<label class="marcar"><input type="checkbox" name="empresas" value="{{ e.id }}"> {{ e.nome }}</label>{% endfor %}
+          </div>
+        </div>
+        {% endif %}
+        <button type="submit" class="btn primario">Adicionar usuário</button>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

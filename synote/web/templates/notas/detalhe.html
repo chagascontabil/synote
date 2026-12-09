@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% set d = doc %}
+{% set manifestavel = d.tipo == 'nfe' and d.papel == 'destinatario' and d.situacao == 'autorizada' %}
+{% block titulo %}{{ TIPOS.get(d.tipo, d.tipo) }} {{ d.numero or '' }}{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{{ voltar_para }}">{{ icone('esq') }} Notas</a>
+<div class="topo">
+  <h1>{{ TIPOS.get(d.tipo, d.tipo) }} {{ d.numero or '' }}{% if d.serie %} <span class="suave">· série {{ d.serie }}</span>{% endif %}</h1>
+  {% if d.completo %}
+  <a class="btn primario" href="/notas/{{ d.id }}/xml">{{ icone('baixar') }} Baixar XML</a>
+  {% if d.tipo in TIPOS_COM_PDF %}<a class="btn" href="/notas/{{ d.id }}/pdf" target="_blank" rel="noopener">{{ icone('pdf') }} Abrir PDF</a>{% endif %}
+  {% endif %}
+  {% if pode(usuario, 'operador') and (manifestavel or d.tipo in ('nfe', 'nfce')) %}
+  <form method="post" action="/notas/acao" class="linha">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <input type="hidden" name="ids" value="{{ d.id }}">
+    <input type="hidden" name="voltar" value="/notas/{{ d.id }}">
+    <input type="hidden" name="justificativa" value="">
+    {% if manifestavel %}
+    <div class="menu">
+      <button type="button" class="btn" data-menu aria-haspopup="true">Manifestar {{ icone('baixo') }}</button>
+      <div class="menu-lista abaixo">
+        <button type="submit" name="acao" value="manifestar:ciencia">Ciência da operação</button>
+        <button type="submit" name="acao" value="manifestar:confirmada" data-confirmar="Confirmar a operação desta nota?" data-detalhe="A confirmação é registrada na SEFAZ." data-ok="Confirmar operação">Confirmar operação</button>
+        <button type="submit" name="acao" value="manifestar:desconhecida" data-confirmar="Desconhecer a operação desta nota?" data-detalhe="Use quando a empresa não reconhece a compra. O registro vai para a SEFAZ." data-ok="Desconhecer operação" data-perigo>Desconhecer operação</button>
+        <button type="button" data-justificar>Operação não realizada</button>
+      </div>
+    </div>
+    <button type="submit" name="acao" value="manifestar:nao_realizada" class="oculto" tabindex="-1" data-nao-realizada aria-hidden="true"></button>
+    {% endif %}
+    {% if d.tipo in ('nfe', 'nfce') %}
+    <button type="submit" class="btn" name="acao" value="verificar">{{ icone('atualizar') }} Conferir na SEFAZ</button>
+    {% endif %}
+  </form>
+  {% endif %}
+</div>
+
+<div class="linha espaco-baixo">
+  <span class="selo {{ SELO_SITUACAO.get(d.situacao, '') }}">{{ SITUACOES.get(d.situacao, d.situacao) }}</span>
+  <span class="selo">{{ 'Entrada' if d.operacao == 'entrada' else 'Saída' }}</span>
+  {% if not d.completo %}<span class="selo alerta">Sem XML</span>{% endif %}
+  {% if d.manifestacao %}<span class="selo marca-s">{{ MANIFESTACOES.get(d.manifestacao, d.manifestacao) }}</span>{% endif %}
+  {% if manifestavel and d.manifestacao in ('', 'ciencia') and prazo.conclusiva is not none %}
+    {% if prazo.conclusiva >= 0 %}<span class="fraco">Manifestar em até {{ prazo.conclusiva }} dia{{ 's' if prazo.conclusiva != 1 }}</span>
+    {% else %}<span class="fraco">Prazo de manifestação encerrado</span>{% endif %}
+  {% endif %}
+</div>
+
+{% if not d.completo %}
+<div class="aviso info">
+  {{ icone('info') }}
+  {% if d.papel == 'emitente' %}
+  <p>A SEFAZ confirmou esta nota, mas o XML ainda não chegou ao cofre. O Synote continua tentando baixar.{% if pode(usuario, 'operador') %} Se você tem o arquivo, <a href="/notas/enviar">envie o XML</a>.{% endif %}</p>
+  {% elif manifestavel and not d.manifestacao %}
+  <p>A SEFAZ enviou só o resumo. O XML completo é liberado depois da ciência da operação.</p>
+  {% else %}
+  <p>A SEFAZ enviou só o resumo. O XML completo entra no cofre assim que for liberado.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="grade-lado">
+  <section class="cartao">
+    <div class="corpo">
+      <dl class="dados">
+        <dt>Chave de acesso</dt><dd class="mono">{{ d.chave|chave }}</dd>
+        <dt>Emissão</dt><dd>{{ d.emitido_em|datahora }}</dd>
+        <dt>Emitente</dt><dd>{{ d.emit_nome or '—' }}{% if d.emit_doc %}<br><span class="fraco num">{{ d.emit_doc|doc }}{% if d.emit_uf %} · {{ d.emit_uf }}{% endif %}</span>{% endif %}</dd>
+        <dt>{{ 'Tomador' if d.tipo == 'nfse' else 'Destinatário' }}</dt><dd>{{ d.dest_nome or '—' }}{% if d.dest_doc %}<br><span class="fraco num">{{ d.dest_doc|doc }}{% if d.dest_uf %} · {{ d.dest_uf }}{% endif %}</span>{% endif %}</dd>
+        {% if d.natureza %}<dt>Natureza</dt><dd>{{ d.natureza }}</dd>{% endif %}
+        {% if d.cfop %}<dt>CFOP</dt><dd class="num">{{ d.cfop }}</dd>{% endif %}
+        {% if d.protocolo %}<dt>Protocolo</dt><dd class="num">{{ d.protocolo }}</dd>{% endif %}
+        <dt>Empresa</dt><dd><a href="/empresas/{{ d.empresa.id }}">{{ d.empresa.nome }}</a></dd>
+        <dt>Entrou no cofre</dt><dd>{{ d.capturado_em|datahora }}</dd>
+        {% if d.verificado_em %}<dt>Conferida na SEFAZ</dt><dd>{{ d.verificado_em|datahora }}</dd>{% endif %}
+      </dl>
+    </div>
+  </section>
+
+  <div class="pilha">
+    <section class="cartao">
+      <div class="cab"><h2>Valores</h2></div>
+      <ul class="lista-simples">
+        <li><span class="txt">Total da nota</span><b class="num">R$ {{ d.valor|moeda }}</b></li>
+        {% for rotulo, valor in (('ICMS', d.valor_icms), ('ICMS ST', d.valor_st), ('IPI', d.valor_ipi), ('PIS', d.valor_pis), ('COFINS', d.valor_cofins), ('ISS', d.valor_iss)) %}
+        {% if valor %}<li><span class="txt">{{ rotulo }}</span><span class="num">R$ {{ valor|moeda }}</span></li>{% endif %}
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="cartao">
+      <div class="cab"><h2>Eventos</h2></div>
+      {% if eventos %}
+      <ul class="lista-simples">
+        {% for ev in eventos %}
+        <li>
+          <span class="txt">{{ ev.descricao or ('Evento ' ~ ev.tp_evento) }}<small>{{ ev.ocorrido_em|datahora }}</small></span>
+          {% if ev.conteudo %}<a class="btn liso so-icone" href="/eventos/{{ ev.id }}/xml" title="Baixar XML do evento" aria-label="Baixar XML do evento">{{ icone('baixar') }}</a>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="vazio compacto"><p>Nenhum evento.</p></div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block dialogos %}{% include "_justificativa.html" %}{% endblock %}

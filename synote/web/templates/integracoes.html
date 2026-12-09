@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block titulo %}Integrações{% endblock %}
+{% block largura %} medio{% endblock %}
+{% block conteudo %}
+{% set modo = integ.modo if integ else 'pasta' %}
+<div class="topo"><h1>Integrações</h1></div>
+
+<div class="pilha">
+  <section class="cartao">
+    <div class="cab"><h2>Domínio (Thomson Reuters)</h2>{% if integ and integ.ativo %}<span class="selo ok">Ativa</span>{% endif %}</div>
+    <div class="corpo">
+      <form method="post" action="/integracoes/dominio">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <div class="campo">
+          <label for="modo">Como enviar as notas</label>
+          <select id="modo" name="modo" data-mostra>
+            <option value="pasta"{{ ' selected' if modo == 'pasta' }}>Gravar os XML em uma pasta</option>
+            <option value="api"{{ ' selected' if modo == 'api' }}>Enviar direto pela API do Domínio</option>
+          </select>
+        </div>
+        <div data-quando="pasta">
+          <div class="campo">
+            <label for="pasta_destino">Pasta</label>
+            <input type="text" id="pasta_destino" name="pasta_destino" value="{{ integ.pasta_destino or '' if integ else '' }}" maxlength="500" placeholder="\\servidor\dominio\xml">
+            <p class="ajuda">Os XML ficam separados por empresa e mês, prontos para a importação do Domínio.</p>
+          </div>
+        </div>
+        <div data-quando="api">
+          <div class="campos-2">
+            <div class="campo">
+              <label for="client_id">Client ID</label>
+              <input type="text" id="client_id" name="client_id" autocomplete="off" placeholder="{{ 'Guardado' if integ and integ.client_id else '' }}">
+            </div>
+            <div class="campo">
+              <label for="client_secret">Client secret</label>
+              <input type="password" id="client_secret" name="client_secret" autocomplete="off" placeholder="{{ 'Guardado' if integ and integ.client_secret else '' }}">
+            </div>
+          </div>
+          <p class="ajuda espaco-baixo">Credenciais de integrador fornecidas pela Thomson Reuters.</p>
+        </div>
+        <div class="campo">
+          <label class="marcar"><input type="checkbox" name="envio_automatico" value="1"{{ ' checked' if integ and integ.envio_automatico }}> Enviar as notas novas automaticamente</label>
+        </div>
+        <button type="submit" class="btn primario">Salvar</button>
+      </form>
+    </div>
+    {% if integ and integ.ativo and integ.modo == 'api' and empresas %}
+    <div class="corpo borda-cima">
+      <h2 class="espaco-baixo">Empresas conectadas</h2>
+      <form method="post" action="/integracoes/dominio/empresa" class="campos-chave">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <div class="campo">
+          <label for="empresa_id">Empresa</label>
+          <select id="empresa_id" name="empresa_id" required>
+            {% for e in empresas %}<option value="{{ e.id }}">{{ e.nome }}{{ ' (conectada)' if e.id in ativadas }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="campo">
+          <label for="chave_dominio">Chave de integração gerada no Onvio</label>
+          <input type="text" id="chave_dominio" name="chave" autocomplete="off" required>
+        </div>
+        <div class="campo alinhado-fim"><button type="submit" class="btn">Conectar</button></div>
+      </form>
+      {% if ativadas %}
+      <div class="chips">
+        {% for e in empresas %}{% if e.id in ativadas %}<span class="selo ok">{{ e.nome }}</span>{% endif %}{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="cartao">
+    <div class="cab"><h2>Programa de envio automático</h2><a class="btn" href="/integracoes/agente">{{ icone('baixar') }} Baixar</a></div>
+    <div class="corpo">
+      <p class="suave">Instale no computador onde o emissor de notas grava os XML. Ele envia as notas novas para o Synote sozinho, usando uma chave de API com envio de XML.</p>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <div class="cab"><h2>Chaves de API</h2></div>
+    {% if nova_chave %}
+    <div class="corpo">
+      <p class="espaco-baixo"><b>Copie a chave agora.</b> Ela não será mostrada de novo.</p>
+      <div class="copiar"><code class="codigo" id="nova-chave">{{ nova_chave }}</code><button type="button" class="btn" data-copiar="#nova-chave">Copiar</button></div>
+    </div>
+    {% endif %}
+    {% if chaves %}
+    <div class="corpo sem-borda{{ ' borda-cima' if nova_chave }}">
+      <table>
+        <thead><tr><th>Nome</th><th>Permissão</th><th>Último uso</th><th></th></tr></thead>
+        <tbody>
+          {% for k in chaves %}
+          <tr>
+            <td><span class="principal-txt">{{ k.nome }}</span><span class="sec mono">{{ k.prefixo }}…</span></td>
+            <td>{{ 'Consulta' if k.somente_leitura else ('Envio de XML' if k.somente_envio else 'Consulta e envio') }}{% if k.empresa_id %}<span class="sec">{{ nomes_empresas.get(k.empresa_id, 'Uma empresa') }}</span>{% endif %}</td>
+            <td class="num sem-quebra suave">{{ k.ultimo_uso_em|datahora if k.ultimo_uso_em else 'Nunca usada' }}</td>
+            <td class="acoes">
+              <form method="post" action="/integracoes/chaves/{{ k.id }}/excluir">
+                <input type="hidden" name="_csrf" value="{{ csrf }}">
+                <button type="submit" class="btn liso so-icone" title="Excluir chave" aria-label="Excluir a chave {{ k.nome }}" data-confirmar="Excluir a chave {{ k.nome }}?" data-detalhe="Quem usa esta chave perde o acesso na hora." data-ok="Excluir chave" data-perigo>{{ icone('lixeira') }}</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+    <div class="corpo{{ ' borda-cima' if chaves or nova_chave }}">
+      <form method="post" action="/integracoes/chaves" class="campos-chave">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <div class="campo">
+          <label for="nome_chave">Nome</label>
+          <input type="text" id="nome_chave" name="nome" maxlength="100" placeholder="Ex.: Computador do faturamento" required>
+        </div>
+        <div class="campo">
+          <label for="tipo_chave">Permissão</label>
+          <select id="tipo_chave" name="tipo">
+            <option value="envio">Envio de XML</option>
+            <option value="consulta">Consulta</option>
+            <option value="completa">Consulta e envio</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="empresa_chave">Empresa</label>
+          <select id="empresa_chave" name="empresa_id">
+            <option value="">Todas</option>
+            {% for e in empresas %}<option value="{{ e.id }}">{{ e.razao_social }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="campo alinhado-fim"><button type="submit" class="btn">Criar chave</button></div>
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}

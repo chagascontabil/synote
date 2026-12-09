@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block titulo %}{{ alvo.nome }}{% endblock %}
+{% block largura %} medio{% endblock %}
+{% block conteudo %}
+{% set editavel = alvo.papel != 'dono' and alvo.id != usuario.id %}
+<a class="voltar" href="/usuarios">{{ icone('esq') }} Usuários</a>
+<div class="topo">
+  <h1>{{ alvo.nome }}</h1>
+  <p class="sub">{{ alvo.email }} · {{ PAPEIS.get(alvo.papel, alvo.papel) }}{% if alvo.totp_ativo %} · verificação em duas etapas ativa{% endif %}</p>
+</div>
+
+{% if link %}
+<div class="cartao espaco-baixo">
+  <div class="corpo">
+    <p class="espaco-baixo">Envie este link para <b>{{ alvo.nome }}</b> criar uma nova senha:</p>
+    <div class="copiar"><code class="codigo" id="link-senha">{{ link }}</code><button type="button" class="btn" data-copiar="#link-senha">Copiar</button></div>
+  </div>
+</div>
+{% endif %}
+
+<div class="pilha">
+  <form method="post" action="/usuarios/{{ alvo.id }}" class="cartao">
+    <div class="corpo">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="hidden" name="acao" value="salvar">
+      <div class="campo">
+        <label for="nome">Nome</label>
+        <input type="text" id="nome" name="nome" value="{{ alvo.nome }}" maxlength="150" required>
+      </div>
+      {% if editavel %}
+      <div class="campo">
+        <label for="papel">Perfil</label>
+        <select id="papel" name="papel">
+          {% for p in papeis %}<option value="{{ p }}"{{ ' selected' if p == alvo.papel }}>{{ PAPEIS.get(p, p) }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label class="marcar"><input type="checkbox" name="ativo" value="1"{{ ' checked' if alvo.ativo }}> Acesso liberado</label>
+      </div>
+      {% if empresas %}
+      <div class="campo">
+        <label class="marcar"><input type="checkbox" name="restringe" value="1"{{ ' checked' if alvo.restringe_empresas }}> Ver apenas as empresas marcadas</label>
+        <div class="rolagem">
+          {% for e in empresas %}<label class="marcar"><input type="checkbox" name="empresas" value="{{ e.id }}"{{ ' checked' if e.id in marcadas }}> {{ e.nome }}</label>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% endif %}
+      <div class="form-acoes">
+        <button type="submit" class="btn primario">Salvar</button>
+        <a class="btn liso" href="/usuarios">Cancelar</a>
+      </div>
+    </div>
+  </form>
+
+  <section class="cartao">
+    <div class="cab"><h2>Acesso</h2></div>
+    <ul class="lista-simples">
+      <li>
+        <span class="txt">Nova senha<small>Gera um link para a pessoa criar outra senha.</small></span>
+        <form method="post" action="/usuarios/{{ alvo.id }}">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <input type="hidden" name="acao" value="link">
+          <button type="submit" class="btn">Gerar link</button>
+        </form>
+      </li>
+      {% if usuario.papel == 'dono' and alvo.id != usuario.id and alvo.ativo %}
+      <li>
+        <span class="txt">E-mail principal<small>Passa a titularidade do escritório para esta pessoa.</small></span>
+        <form method="post" action="/usuarios/{{ alvo.id }}">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <input type="hidden" name="acao" value="titularidade">
+          <button type="submit" class="btn" data-confirmar="Tornar {{ alvo.email }} o e-mail principal?" data-detalhe="Você passa a ser administrador e deixa de ser o principal." data-ok="Transferir">Transferir</button>
+        </form>
+      </li>
+      {% endif %}
+      {% if editavel %}
+      <li>
+        <span class="txt">Excluir usuário<small>O e-mail fica livre para ser cadastrado de novo.</small></span>
+        <form method="post" action="/usuarios/{{ alvo.id }}">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <input type="hidden" name="acao" value="excluir">
+          <button type="submit" class="btn perigo" data-confirmar="Excluir {{ alvo.nome }}?" data-detalhe="O acesso é encerrado na hora." data-ok="Excluir usuário" data-perigo>Excluir</button>
+        </form>
+      </li>
+      {% endif %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

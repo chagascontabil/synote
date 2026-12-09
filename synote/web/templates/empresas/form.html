@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block titulo %}{{ 'Editar empresa' if empresa else 'Adicionar empresa' }}{% endblock %}
+{% block largura %} estreito{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{{ '/empresas/' ~ empresa.id if empresa else '/empresas' }}">{{ icone('esq') }} {{ empresa.nome if empresa else 'Empresas' }}</a>
+<div class="topo"><h1>{{ 'Editar empresa' if empresa else 'Adicionar empresa' }}</h1></div>
+
+{% if erro %}<div class="erro-campo" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></div>{% endif %}
+
+<form method="post" action="{{ '/empresas/' ~ empresa.id ~ '/editar' if empresa else '/empresas/nova' }}" class="cartao">
+  <div class="corpo">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <div class="campo">
+      <label for="documento">CNPJ ou CPF</label>
+      {% if empresa %}
+      <input type="text" id="documento" value="{{ dados.documento|doc }}" disabled>
+      {% else %}
+      <input type="text" id="documento" name="documento" value="{{ dados.documento or '' }}" maxlength="18" required autofocus>
+      {% endif %}
+    </div>
+    <div class="campo">
+      <label for="razao_social">Razão social</label>
+      <input type="text" id="razao_social" name="razao_social" value="{{ dados.razao_social or '' }}" maxlength="250" required>
+    </div>
+    <div class="campo">
+      <label for="fantasia">Nome fantasia <span class="fraco">(opcional)</span></label>
+      <input type="text" id="fantasia" name="fantasia" value="{{ dados.fantasia or '' }}" maxlength="250">
+    </div>
+    <div class="campos-3">
+      <div class="campo">
+        <label for="ie">Inscrição estadual <span class="fraco">(opcional)</span></label>
+        <input type="text" id="ie" name="ie" value="{{ dados.ie or '' }}" maxlength="20">
+      </div>
+      <div class="campo">
+        <label for="uf">UF</label>
+        <select id="uf" name="uf" required>
+          <option value="">—</option>
+          {% for u in ufs %}<option value="{{ u }}"{{ ' selected' if dados.uf == u }}>{{ u }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="codigo_erp">Código no Domínio</label>
+        <input type="text" id="codigo_erp" name="codigo_erp" value="{{ dados.codigo_erp or '' }}" maxlength="30">
+      </div>
+    </div>
+    <div class="campo">
+      <label for="im">Inscrição municipal <span class="fraco">(opcional)</span></label>
+      <input type="text" id="im" name="im" value="{{ dados.im or '' }}" maxlength="20">
+    </div>
+
+    {% if empresa %}
+    <div class="campo">
+      <span class="rotulo">Busca automática</span>
+      <label class="marcar"><input type="checkbox" name="capt_nfe" value="1"{{ ' checked' if empresa.capt_nfe }}> NF-e recebidas</label>
+      <label class="marcar"><input type="checkbox" name="capt_saida" value="1"{{ ' checked' if empresa.capt_saida }}> NF-e emitidas</label>
+      <label class="marcar"><input type="checkbox" name="capt_cte" value="1"{{ ' checked' if empresa.capt_cte }}> CT-e</label>
+      <label class="marcar"><input type="checkbox" name="capt_nfse" value="1"{{ ' checked' if empresa.capt_nfse }}> NFS-e</label>
+    </div>
+    <div class="campo">
+      <span class="rotulo">Manifestação</span>
+      <label class="marcar"><input type="checkbox" name="ciencia" value="1"{{ ' checked' if empresa.manifestacao_auto == 'ciencia' }}> Dar ciência automaticamente <small>(libera o XML completo)</small></label>
+    </div>
+    <div class="campo">
+      <label class="marcar"><input type="checkbox" name="ativo" value="1"{{ ' checked' if empresa.ativo }}> Empresa ativa</label>
+      {% if pode(usuario, 'admin') %}
+      <label class="marcar"><input type="checkbox" name="escritorio" value="1"{{ ' checked' if eh_escritorio }}> Esta empresa é o escritório contábil <small>(CNPJ usado no autXML)</small></label>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="form-acoes">
+      <button type="submit" class="btn primario">{{ 'Salvar' if empresa else 'Adicionar empresa' }}</button>
+      <a class="btn liso" href="{{ '/empresas/' ~ empresa.id if empresa else '/empresas' }}">Cancelar</a>
+    </div>
+  </div>
+</form>
+{% endblock %}

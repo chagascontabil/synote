@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% set nome_tela = 'Manifestação' if f.manifestacao == 'pendente' else 'Notas' %}
+{% block titulo %}{{ nome_tela }}{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>{{ nome_tela }}</h1>
+  {% if pode(usuario, 'operador') %}<a class="btn primario" href="/notas/enviar">{{ icone('enviar') }} Enviar XML</a>{% endif %}
+</div>
+
+<form class="filtros" method="get" action="/notas" data-auto>
+  <div class="busca">
+    {{ icone('busca') }}
+    <input type="search" name="busca" value="{{ f.busca }}" placeholder="Número, chave, CNPJ ou nome" aria-label="Buscar notas">
+  </div>
+  <select name="empresa" aria-label="Empresa">
+    <option value="">Todas as empresas</option>
+    {% for e in empresas %}<option value="{{ e.id }}"{{ ' selected' if f.empresa_id == e.id }}>{{ e.nome }}</option>{% endfor %}
+  </select>
+  <select name="tipo" aria-label="Tipo de documento">
+    <option value="">Todos os tipos</option>
+    {% for codigo, rotulo in TIPOS.items() %}<option value="{{ codigo }}"{{ ' selected' if f.tipo == codigo }}>{{ rotulo }}</option>{% endfor %}
+  </select>
+  <select name="operacao" aria-label="Entrada ou saída">
+    <option value="">Entradas e saídas</option>
+    <option value="entrada"{{ ' selected' if f.operacao == 'entrada' }}>Entradas</option>
+    <option value="saida"{{ ' selected' if f.operacao == 'saida' }}>Saídas</option>
+  </select>
+  <select name="situacao" aria-label="Situação">
+    <option value="">Todas as situações</option>
+    <option value="autorizada"{{ ' selected' if f.situacao == 'autorizada' }}>Autorizadas</option>
+    <option value="cancelada"{{ ' selected' if f.situacao == 'cancelada' }}>Canceladas</option>
+    <option value="denegada"{{ ' selected' if f.situacao == 'denegada' }}>Denegadas</option>
+  </select>
+  <select name="xml" aria-label="XML">
+    <option value="">Com e sem XML</option>
+    <option value="completo"{{ ' selected' if f.xml == 'completo' }}>Com XML</option>
+    <option value="resumo"{{ ' selected' if f.xml == 'resumo' }}>Sem XML</option>
+  </select>
+  <select name="manifestacao" aria-label="Manifestação">
+    <option value="">Manifestação</option>
+    <option value="pendente"{{ ' selected' if f.manifestacao == 'pendente' }}>A manifestar</option>
+    <option value="ciencia"{{ ' selected' if f.manifestacao == 'ciencia' }}>Ciência</option>
+    <option value="confirmada"{{ ' selected' if f.manifestacao == 'confirmada' }}>Confirmada</option>
+    <option value="desconhecida"{{ ' selected' if f.manifestacao == 'desconhecida' }}>Desconhecida</option>
+    <option value="nao_realizada"{{ ' selected' if f.manifestacao == 'nao_realizada' }}>Não realizada</option>
+  </select>
+  <input type="date" name="de" value="{{ f.de.isoformat() if f.de else '' }}" aria-label="Emitidas a partir de">
+  <span class="ate">até</span>
+  <input type="date" name="ate" value="{{ f.ate.isoformat() if f.ate else '' }}" aria-label="Emitidas até">
+  <button type="submit" class="btn">Filtrar</button>
+</form>
+
+<div class="resumo-lista">
+  <span><b class="num">{{ total|inteiro }}</b> {{ 'nota' if total == 1 else 'notas' }}{% if total %} · <b class="num">R$ {{ soma|moeda }}</b>{% endif %}</span>
+  {% if tem_filtro %}<a href="/notas">Limpar filtros</a>{% endif %}
+</div>
+
+{% if docs %}
+<form id="form-lote" method="post" action="/notas/acao" data-total="{{ total }}">
+  <input type="hidden" name="_csrf" value="{{ csrf }}">
+  <input type="hidden" name="consulta" value="{{ consulta }}">
+  <input type="hidden" name="todos" value="0">
+  <input type="hidden" name="justificativa" value="">
+  <div class="tabela-caixa">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-check"><input type="checkbox" id="marcar-todas" aria-label="Selecionar todas as notas da página"></th>
+          <th>Emissão</th>
+          <th>Nota</th>
+          <th>Emitente ou destinatário</th>
+          <th class="col-opc">Empresa</th>
+          <th class="dir">Valor</th>
+          <th>Situação</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in docs %}
+        {% set outro_nome = d.emit_nome if d.operacao == 'entrada' else d.dest_nome %}
+        {% set outro_doc = d.emit_doc if d.operacao == 'entrada' else d.dest_doc %}
+        <tr data-href="/notas/{{ d.id }}">
+          <td class="col-check"><input type="checkbox" name="ids" value="{{ d.id }}" aria-label="Selecionar nota {{ d.numero or d.id }}"></td>
+          <td class="num sem-quebra">{{ d.emitido_em|data }}</td>
+          <td>
+            <a class="principal-txt" href="/notas/{{ d.id }}">{{ TIPOS.get(d.tipo, d.tipo) }} {{ d.numero or '' }}</a>
+            <span class="sec">{{ 'Entrada' if d.operacao == 'entrada' else 'Saída' }}{% if d.serie %} · série {{ d.serie }}{% endif %}</span>
+          </td>
+          <td>
+            <span class="principal-txt">{{ outro_nome or '—' }}</span>
+            {% if outro_doc %}<span class="sec num">{{ outro_doc|doc }}</span>{% endif %}
+          </td>
+          <td class="col-opc"><span class="principal-txt normal">{{ d.empresa.nome }}</span></td>
+          <td class="dir num sem-quebra">{{ d.valor|moeda }}</td>
+          <td class="sem-quebra selos">
+            <span class="selo {{ SELO_SITUACAO.get(d.situacao, '') }}">{{ SITUACOES.get(d.situacao, d.situacao) }}</span>
+            {% if not d.completo %}<span class="selo alerta">Sem XML</span>{% endif %}
+            {% if d.manifestacao %}<span class="selo marca-s">{{ MANIFESTACOES.get(d.manifestacao, d.manifestacao) }}</span>{% endif %}
+          </td>
+          <td class="acoes">
+            {% if d.completo %}
+            <a class="btn liso so-icone" href="/notas/{{ d.id }}/xml" title="Baixar XML" aria-label="Baixar XML">{{ icone('baixar') }}</a>
+            {% if d.tipo in TIPOS_COM_PDF %}<a class="btn liso so-icone" href="/notas/{{ d.id }}/pdf" target="_blank" rel="noopener" title="Abrir PDF" aria-label="Abrir PDF">{{ icone('pdf') }}</a>{% endif %}
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="lote oculto" id="lote" role="toolbar" aria-label="Ações para as notas selecionadas">
+    <span class="qtd" id="lote-qtd"></span>
+    <button type="button" class="btn liso oculto" id="lote-todos">Selecionar todas as {{ total|inteiro }}</button>
+    <span class="sep"></span>
+    <div class="menu">
+      <button type="button" class="btn liso" data-menu aria-haspopup="true">{{ icone('baixar') }} Baixar {{ icone('baixo') }}</button>
+      <div class="menu-lista">
+        <button type="submit" name="acao" value="zip" data-baixa>XML em ZIP</button>
+        <button type="submit" name="acao" value="zip_numero" data-baixa>XML em ZIP, nomeado pelo número</button>
+        <button type="submit" name="acao" value="pdf" data-baixa>PDF em ZIP</button>
+        <button type="submit" name="acao" value="excel" data-baixa>Relatório em Excel</button>
+        <button type="submit" name="acao" value="itens" data-baixa>Relatório de itens em Excel</button>
+      </div>
+    </div>
+    {% if pode(usuario, 'operador') %}
+    <div class="menu">
+      <button type="button" class="btn liso" data-menu aria-haspopup="true">{{ icone('manifestacao') }} Manifestar {{ icone('baixo') }}</button>
+      <div class="menu-lista">
+        <button type="submit" name="acao" value="manifestar:ciencia">Ciência da operação</button>
+        <button type="submit" name="acao" value="manifestar:confirmada" data-confirmar="Confirmar a operação das notas selecionadas?" data-detalhe="A confirmação é registrada na SEFAZ." data-ok="Confirmar operação">Confirmar operação</button>
+        <button type="submit" name="acao" value="manifestar:desconhecida" data-confirmar="Desconhecer a operação das notas selecionadas?" data-detalhe="Use quando a empresa não reconhece a compra. O registro vai para a SEFAZ." data-ok="Desconhecer operação" data-perigo>Desconhecer operação</button>
+        <button type="button" data-justificar>Operação não realizada</button>
+      </div>
+    </div>
+    <button type="submit" class="btn liso" name="acao" value="verificar">{{ icone('atualizar') }} Conferir na SEFAZ</button>
+    {% if dominio_ativo %}<button type="submit" class="btn liso" name="acao" value="dominio">{{ icone('integracoes') }} Enviar ao Domínio</button>{% endif %}
+    <button type="submit" name="acao" value="manifestar:nao_realizada" class="oculto" tabindex="-1" data-nao-realizada aria-hidden="true"></button>
+    {% endif %}
+    <span class="sep"></span>
+    <button type="button" class="btn liso so-icone" id="lote-limpar" title="Limpar seleção" aria-label="Limpar seleção">{{ icone('x') }}</button>
+  </div>
+</form>
+
+{% if total > por_pagina %}
+<div class="paginacao">
+  <span class="num">{{ ((pagina - 1) * por_pagina + 1)|inteiro }}–{{ ([pagina * por_pagina, total]|min)|inteiro }} de {{ total|inteiro }}</span>
+  {% if pagina > 1 %}
+  <a class="btn so-icone" href="/notas?{{ consulta }}{{ '&' if consulta }}pagina={{ pagina - 1 }}" title="Página anterior" aria-label="Página anterior">{{ icone('esq') }}</a>
+  {% else %}
+  <button type="button" class="btn so-icone" disabled aria-label="Página anterior">{{ icone('esq') }}</button>
+  {% endif %}
+  {% if pagina < paginas %}
+  <a class="btn so-icone" href="/notas?{{ consulta }}{{ '&' if consulta }}pagina={{ pagina + 1 }}" title="Próxima página" aria-label="Próxima página">{{ icone('dir') }}</a>
+  {% else %}
+  <button type="button" class="btn so-icone" disabled aria-label="Próxima página">{{ icone('dir') }}</button>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="cartao">
+  <div class="vazio">
+    {{ icone('notas') }}
+    {% if tem_filtro %}
+    <p>Nenhuma nota com esses filtros.</p>
+    <a class="btn" href="/notas">Limpar filtros</a>
+    {% else %}
+    <p>Nenhuma nota neste período.</p>
+    {% if pode(usuario, 'operador') %}<a class="btn" href="/empresas">Ver empresas</a>{% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+{% block dialogos %}{% include "_justificativa.html" %}{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "porta.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+<h1>{{ titulo }}</h1>
+{% if detalhe %}<p class="sub">{{ detalhe }}</p>{% else %}<p class="sub">Confira o endereço ou volte ao início.</p>{% endif %}
+<a class="btn primario largo" href="/">Voltar ao início</a>
+{% endblock %}
