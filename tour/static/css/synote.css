@@ -82,7 +82,14 @@ svg.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
 .marca { display: flex; align-items: center; gap: 10px; padding: 4px; color: var(--text);
   font-family: var(--font-titulo); font-weight: 700; font-size: 18px; letter-spacing: -.03em; min-width: 0; }
 .marca:hover { text-decoration: none; }
-.marca svg { width: 30px; height: 30px; flex: none; filter: drop-shadow(0 4px 10px rgb(36 89 230 / .45)); }
+.marca .simbolo { width: 30px; height: 30px; flex: none; }
+.marca .note { color: #0AA472; }
+/* símbolo: versão padrão no tema claro; versão para fundo escuro no tema escuro, na lateral e na vitrine */
+.marca .simbolo-escuro, :root[data-theme="dark"] .marca .simbolo-claro,
+.lateral .marca .simbolo-claro, .porta-vitrine .marca .simbolo-claro { display: none; }
+:root[data-theme="dark"] .marca .simbolo-escuro,
+.lateral .marca .simbolo-escuro, .porta-vitrine .marca .simbolo-escuro { display: block; }
+:root[data-theme="dark"] .marca .note, .lateral .marca .note, .porta-vitrine .marca .note { color: #14BA85; }
 .lateral .marca { color: var(--side-forte); margin-right: auto; }
 .recolher { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: var(--r-sm);
   background: transparent; color: var(--side-text); cursor: pointer; flex: none; }
@@ -411,7 +418,7 @@ dialog .d-acoes { display: flex; justify-content: flex-end; gap: 8px; padding: 1
   -webkit-mask-image: radial-gradient(90% 80% at 30% 40%, #000 0%, transparent 78%); }
 .porta-vitrine > * { position: relative; z-index: 1; }
 .porta-vitrine .marca { color: #fff; font-size: 22px; padding: 0; }
-.porta-vitrine .marca svg { width: 36px; height: 36px; }
+.porta-vitrine .marca .simbolo { width: 36px; height: 36px; }
 .porta-vitrine h2 { font-family: var(--font-titulo); font-size: 38px; font-weight: 700; line-height: 1.12; letter-spacing: -.035em; max-width: 460px; }
 .porta-vitrine h2 em { font-style: normal; background: linear-gradient(90deg, #7FB2FF, #5FE0F5); -webkit-background-clip: text;
   background-clip: text; color: transparent; }
