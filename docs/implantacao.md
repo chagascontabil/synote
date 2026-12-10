@@ -12,7 +12,22 @@
 | Credenciais da API Domínio (Thomson Reuters) | Envio direto ao Domínio | Opcional: sem elas, use a pasta de importação. |
 | Local de backup fora do servidor | Recuperação | Outro provedor ou disco do escritório. |
 
-## Subir
+## Instalação automática (recomendado)
+
+Em um servidor Ubuntu 22.04 ou 24.04 novo, com o domínio já apontando para o IP dele,
+entre como root e rode:
+
+```
+curl -fsSL https://raw.githubusercontent.com/chagascontabil/synote/main/scripts/instalar_servidor.sh -o instalar.sh
+bash instalar.sh synote.seudominio.com.br voce@exemplo.com.br "Nome do Escritório" "Seu Nome"
+```
+
+O instalador põe o Docker, baixa o Synote em `/opt/synote`, gera as chaves e o `.env`,
+fecha o firewall (só 22, 80 e 443), sobe o sistema com HTTPS, cria o primeiro escritório
+com senha provisória (mostrada no fim) e agenda o backup diário do banco. Ao terminar,
+guarde uma cópia de `/opt/synote/.env` fora do servidor.
+
+## Subir manualmente
 
 1. Instale o Docker no servidor e copie a pasta do Synote para ele.
 2. `cp .env.example .env` e preencha. Gere as duas chaves com
