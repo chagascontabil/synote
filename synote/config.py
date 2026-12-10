@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     captura_intervalo_minutos: int = 65  # > 1h exigida pela SEFAZ entre consultas vazias
     saida_consultas_por_hora: int = 40   # teto de consultas de protocolo por CNPJ/hora
     saida_lacunas_max: int = 30          # números seguidos inexistentes até parar a varredura
+    # Download do XML das notas emitidas no portal da SVRS (UFs autorizadas pela SVRS)
+    svrs_download: bool = True
+    svrs_downloads_por_hora: int = 60    # teto de notas baixadas por CNPJ/hora
+    svrs_intervalo_segundos: float = 5   # intervalo mínimo entre requisições ao portal (cerca de 15 s por nota)
+    svrs_timeout: int = 30
 
     # E-mail (alertas / redefinição de senha)
     smtp_host: str = ""

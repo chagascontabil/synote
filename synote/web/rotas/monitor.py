@@ -31,7 +31,7 @@ SERVICOS = (("nfe", "NF-e recebidas", "capt_nfe"), ("cte", "CT-e", "capt_cte"), 
 # Rótulos do histórico (inclui as rotinas de saídas, que não têm cursor de NSU)
 ROTULO_SERVICO = {"nfe": "NF-e recebidas", "cte": "CT-e", "nfse": "NFS-e", "sc": "NF-e (SEF/SC)",
                   "spnfce": "NFC-e (SEFAZ/SP)", "serie": "Conferência de numeração",
-                  "pendentes": "XML de notas emitidas"}
+                  "pendentes": "XML de notas emitidas", "svrs": "XML pelo portal da SVRS"}
 # Situação: código → (rótulo, classe do selo)
 SITUACOES = {"em_dia": ("Em dia", "ok"), "erro": ("Com erro", "erro"),
              "sem_certificado": ("Sem certificado", "erro"), "aguardando": ("Aguardando", "info"),
@@ -259,7 +259,7 @@ def painel_captura(request: Request, busca: str = "", situacao: str = "", db: Se
     consultas = [l["ultima"] for l in linhas if l["ultima"]]
     q_novas = select(func.coalesce(func.sum(ConsultaLog.novos), 0)).where(
         ConsultaLog.tenant_id == usuario.tenant_id, ConsultaLog.iniciado_em >= agora() - timedelta(hours=24),
-        ConsultaLog.servico != "pendentes")  # o XML baixado depois não é nota nova
+        ConsultaLog.servico.not_in(("pendentes", "svrs")))  # o XML baixado depois não é nota nova
     ids = ids_permitidos(usuario)
     if ids is not None:
         q_novas = q_novas.where(ConsultaLog.empresa_id.in_(ids or [-1]))

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import Mapping
 
-from sqlalchemy import Select, or_, select
+from sqlalchemy import Select, and_, or_, select
 
 from ..fiscal.chave import limpar_documento
 from ..models import TIPOS_DOC, Documento
@@ -41,6 +42,9 @@ class Filtros:
         if self.ate:
             d["ate"] = self.ate.isoformat()
         return d
+
+
+_RE_MARCADO = re.compile(r"^\s*(cfop|uf)[:\s]\s*([0-9]{4}|[A-Za-z]{2})\s*$", re.I)
 
 
 def _data(valor: str | None) -> date | None:
@@ -99,7 +103,14 @@ def aplicar(f: Filtros, tenant_id: int, ids_empresas: list[int] | None = None) -
     if f.busca:
         termo = f.busca
         limpo = limpar_documento(termo)
-        if len(limpo) in (44, 50) and limpo[:2].isdigit():
+        marcado = _RE_MARCADO.match(termo)
+        if marcado and marcado.group(1).lower() == "cfop" and marcado.group(2).isdigit():
+            q = q.where(Documento.cfop == marcado.group(2))        # "cfop 5102"
+        elif marcado and marcado.group(1).lower() == "uf" and len(marcado.group(2)) == 2:
+            uf = marcado.group(2).upper()                           # "uf SE": a outra ponta da operação
+            q = q.where(or_(and_(Documento.papel == "emitente", Documento.dest_uf == uf),
+                            and_(Documento.papel != "emitente", Documento.emit_uf == uf)))
+        elif len(limpo) in (44, 50) and limpo[:2].isdigit():
             q = q.where(Documento.chave == limpo)
         elif limpo.isdigit() and len(limpo) <= 9 and limpo == termo.strip():
             q = q.where(Documento.numero == int(limpo))

@@ -11,7 +11,9 @@ Synote descobre as notas emitidas assim:
 3. com a chave verdadeira consulta-se a situação (autorizada/cancelada,
    protocolo e eventos) e registra-se a nota no cofre;
 4. o XML completo entra por autXML (certificado do escritório), agente local,
-   upload ou API — e é casado automaticamente pela chave.
+   upload ou API — e é casado automaticamente pela chave. Nas UFs autorizadas
+   pela SVRS, com o A1 da própria empresa, ele também é baixado na página de
+   download do portal da SVRS (``services.svrs``).
 
 O ritmo é limitado por CNPJ/hora para nunca caracterizar consumo indevido.
 """
@@ -32,7 +34,7 @@ from ..fiscal.consulta import Situacao, chave_candidata, meses_candidatos
 from ..fiscal.gateway import Gateway
 from ..fiscal.soap import ErroComunicacao
 from ..models import ChavePendente, Documento, Empresa, SerieSaida
-from . import ingestao
+from . import ingestao, svrs
 from .captura import SemCertificado, abrir_para
 from .registro import alertar, resolver_alerta
 
@@ -356,9 +358,21 @@ def baixar_pendentes(db: Session, empresa: Empresa, maximo: int = PENDENTES_POR_
         ChavePendente.empresa_id == empresa.id, ChavePendente.resolvida.is_(False))
         .order_by(ChavePendente.tentativas, ChavePendente.id))
         if p.proxima_tentativa_em is None or aware(p.proxima_tentativa_em) <= limite]
-    res = {"tentadas": 0, "baixadas": 0, "motivo": ""}
+    res = {"tentadas": 0, "baixadas": 0, "motivo": "", "portal": None}
     if not pendentes:
         return res
+    # UFs da SVRS com certificado próprio: o XML vem da página de download do portal da SVRS.
+    if svrs.disponivel(db, empresa):
+        via_portal = [p for p in pendentes if svrs.atende(empresa, p.chave)]
+        if via_portal:
+            portal = svrs.baixar_pendentes(db, empresa, via_portal, maximo)
+            res.update(tentadas=portal["tentadas"], baixadas=portal["baixadas"], motivo=portal["motivo"],
+                       portal=portal)
+            ids = {p.id for p in via_portal}
+            pendentes = [p for p in pendentes if p.id not in ids]
+            if not pendentes:
+                db.commit()
+                return res
     proxima_rodada = agora_ + timedelta(minutes=INTERVALO_PENDENTES_MIN)
     try:
         gw = abrir_para(db, empresa)

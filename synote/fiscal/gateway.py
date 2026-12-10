@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Protocol
 
 from ..config import get_settings
-from . import consulta, distribuicao, estaduais, eventos, nfse
+from . import consulta, distribuicao, estaduais, eventos, nfse, svrs_portal
 from .certificado import CertificadoA1
 from .soap import Transporte
 
@@ -25,6 +25,7 @@ class Gateway(Protocol):
     def sc_distribuicao(self, documento: str, ult_nsu: str) -> distribuicao.RetornoDistribuicao: ...
     def sp_nfce_chaves(self, inicio, fim=None) -> estaduais.ListaChavesSP: ...
     def sp_nfce_xml(self, chave: str) -> estaduais.XmlNFCeSP: ...
+    def svrs_xml(self, chave: str) -> bytes: ...
     def fechar(self) -> None: ...
 
 
@@ -32,6 +33,7 @@ class GatewayReal:
     def __init__(self, cert: CertificadoA1, ambiente: int):
         self.ambiente = ambiente
         self.tr = Transporte(cert)
+        self._svrs: svrs_portal.ClientePortalSVRS | None = None
 
     def dist_nsu(self, familia, documento, uf, ult_nsu):
         return distribuicao.consultar_nsu(self.tr, familia, documento, uf, ult_nsu, self.ambiente)
@@ -56,6 +58,12 @@ class GatewayReal:
 
     def sp_nfce_xml(self, chave):
         return estaduais.sp_baixar_xml(self.tr, chave, self.ambiente)
+
+    def svrs_xml(self, chave):
+        if self._svrs is None:
+            s = get_settings()
+            self._svrs = svrs_portal.ClientePortalSVRS(self.tr, s.svrs_intervalo_segundos, s.svrs_timeout)
+        return self._svrs.baixar(chave)
 
     def fechar(self):
         self.tr.fechar()

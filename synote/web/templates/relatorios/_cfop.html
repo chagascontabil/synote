@@ -7,7 +7,7 @@
     <tbody>
       {% for l in dados.linhas %}
       <tr>
-        <td>{% if l.cfop %}<span class="principal-txt num">{{ l.cfop }}</span>{% else %}<span class="suave">Sem CFOP</span>{% endif %}</td>
+        <td>{% if l.cfop %}<a class="principal-txt num" href="/notas?{{ periodo }}&amp;situacao=autorizada&amp;busca=cfop+{{ l.cfop }}">{{ l.cfop }}</a>{% else %}<span class="suave">Sem CFOP</span>{% endif %}</td>
         <td class="dir num">{{ l.qtd|inteiro }}</td>
         <td class="dir num">{{ l.valor|moeda }}</td>
         <td class="dir num">{{ l.icms|moeda }}</td>

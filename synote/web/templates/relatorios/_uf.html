@@ -7,7 +7,7 @@
     <tbody>
       {% for l in dados.linhas %}
       <tr>
-        <td>{% if l.uf %}<span class="principal-txt">{{ l.uf }}</span>{% else %}<span class="suave">Não informada</span>{% endif %}</td>
+        <td>{% if l.uf %}<a class="principal-txt" href="/notas?{{ periodo }}&amp;situacao=autorizada&amp;busca=uf+{{ l.uf }}">{{ l.uf }}</a>{% else %}<span class="suave">Não informada</span>{% endif %}</td>
         <td class="dir num">{{ l.entrada.qtd|inteiro }}</td>
         <td class="dir num">{{ l.entrada.valor|moeda }}</td>
         <td class="dir num">{{ l.saida.qtd|inteiro }}</td>

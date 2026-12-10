@@ -142,6 +142,13 @@ class GatewaySimulado:
 
         return XmlNFCeSP("205", "Rejeição: Chave não encontrada")
 
+    def svrs_xml(self, chave):
+        """Download no portal da SVRS: devolve a nota autorizada da chave pedida."""
+        k = decompor(chave)
+        emitido = datetime(2000 + int(k.aamm[:2]), int(k.aamm[2:]), 1, 10, tzinfo=_BR)
+        return _nfe_xml(chave, (k.cnpj, "EMPRESA DEMONSTRACAO", CODIGO_UF[k.uf]), _FORNECEDORES[0][0],
+                        "CLIENTE DEMONSTRACAO", "SE", 50 + _h(chave) % 100000 / 100, emitido)
+
     # ----- manifestação -----
     def manifestar(self, documento, chaves, tipo, justificativa=""):
         with _trava:

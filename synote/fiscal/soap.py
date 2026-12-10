@@ -106,6 +106,17 @@ class Transporte:
         except requests.exceptions.RequestException as e:
             raise ErroComunicacao(f"Falha de comunicação com {url}: {e}") from e
 
+    def requisitar(self, metodo: str, url: str, timeout: float | None = None, **kw) -> requests.Response:
+        """Requisição HTTP genérica (páginas web com TLS mútuo). Não segue redirecionamentos."""
+        kw.setdefault("allow_redirects", False)
+        try:
+            with self._trava:
+                return self._sessao.request(metodo, url, timeout=timeout or get_settings().sefaz_timeout, **kw)
+        except requests.exceptions.SSLError as e:
+            raise ErroComunicacao(f"Falha TLS com {url}: {e}") from e
+        except requests.exceptions.RequestException as e:
+            raise ErroComunicacao(f"Falha de comunicação com {url}: {e}") from e
+
     def fechar(self) -> None:
         self._sessao.close()
 

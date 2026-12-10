@@ -107,11 +107,20 @@ def _executar_pendentes(empresa_id: int) -> None:
         try:
             inicio = time.monotonic()
             r = saida.baixar_pendentes(db, emp)
-            if r.get("baixadas"):
-                log.info("Saídas %s: %s XML baixados", emp.documento, r["baixadas"])
-                total = ingestao.Resultado(novos=int(r["baixadas"]))
+            portal = r.get("portal")
+            if portal and (portal["tentadas"] or portal["cstat"]) and not portal.get("suspenso"):
+                captura.registrar_consulta(
+                    db, emp, "svrs", inicio, portal["ok"], portal["cstat"],
+                    f"{portal['baixadas']} de {portal['tentadas']} XML baixado(s) pelo portal da SVRS."
+                    + (f" {portal['motivo']}" if portal["motivo"] and not portal["baixadas"] else ""),
+                    ingestao.Resultado(novos=int(portal["baixadas"])))
+                db.commit()
+            baixadas = int(r.get("baixadas") or 0) - int(portal["baixadas"] if portal else 0)
+            if baixadas > 0:
+                log.info("Saídas %s: %s XML baixados", emp.documento, baixadas)
+                total = ingestao.Resultado(novos=baixadas)
                 captura.registrar_consulta(db, emp, "pendentes", inicio, True, None,
-                                           f"{r['baixadas']} XML de notas emitidas baixado(s).", total)
+                                           f"{baixadas} XML de notas emitidas baixado(s).", total)
                 db.commit()
         except Exception:
             db.rollback()

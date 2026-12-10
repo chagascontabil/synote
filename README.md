@@ -4,7 +4,7 @@ Captura, guarda e confere documentos fiscais eletrônicos para escritórios de c
 Criado por Hesley.
 
 * Busca automática na SEFAZ de NF-e, CT-e e NFS-e recebidas, com manifestação do destinatário.
-* Notas emitidas por autXML, serviços estaduais (SC, SP), programa de envio e upload — veja [docs/captura.md](docs/captura.md).
+* Notas emitidas por autXML, portal da SVRS com o A1 da empresa (SE e demais estados atendidos), serviços estaduais (SC, SP), programa de envio e upload — veja [docs/captura.md](docs/captura.md).
 * Cofre de XML com filtros, download em lote (XML, PDF, Excel), situação na SEFAZ e eventos.
 * Controle de certificados A1 com aviso de vencimento.
 * Compara SPED (EFD ICMS/IPI e Contribuições) na web e em programa para Windows.

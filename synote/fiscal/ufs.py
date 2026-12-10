@@ -82,6 +82,20 @@ def autorizador(uf: str) -> str:
     return _AUTORIZADOR[uf.upper()]
 
 
+# UFs cujas notas são autorizadas pela SVRS, por modelo. Lista única, usada pela
+# localização por série e pelo download do XML no portal da SVRS.
+# NF-e: UFs sem autorizador próprio (exceto MA, atendido pela SVAN).
+# NFC-e: além dessas, as UFs sem endereço próprio de NFC-e (ex.: BA, MA, PE).
+UFS_SVRS = {
+    "55": frozenset(uf for uf in _UFS if _AUTORIZADOR[uf] == "SVRS"),
+    "65": frozenset(uf for uf in _UFS if _AUTORIZADOR[uf] == "SVRS" or _AUTORIZADOR[uf] not in _CONSULTA_NFCE),
+}
+
+
+def autorizada_pela_svrs(uf: str, modelo: str) -> bool:
+    return (uf or "").upper() in UFS_SVRS.get(modelo, frozenset())
+
+
 def url_consulta_protocolo(uf: str, modelo: str = "55", ambiente: int = 1) -> str:
     """Endereço do NFeConsultaProtocolo4 para a UF emitente."""
     aut = autorizador(uf)

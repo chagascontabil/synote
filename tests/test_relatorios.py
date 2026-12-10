@@ -587,3 +587,36 @@ def test_pacote_do_mes(web, db):
     assert web.get(f"/fechamento/pacote?empresa_id={eb.id}&mes={MES_TXT}").status_code == 404
     _trocar(web, "dono@beta.com.br")
     assert web.get(f"/fechamento/pacote?empresa_id={e1.id}&mes={MES_TXT}").status_code == 404
+
+
+def test_busca_por_cfop_e_uf_na_lista_de_notas(db):
+    from sqlalchemy import select as _select
+
+    from synote.models import Documento, Empresa, Tenant
+    from synote.services import consultas
+
+    t = Tenant(nome="Busca")
+    db.add(t)
+    db.flush()
+    e = Empresa(tenant_id=t.id, documento="11222333000181", razao_social="EMPRESA BUSCA LTDA", uf="SE")
+    db.add(e)
+    db.flush()
+    comuns = dict(tenant_id=t.id, empresa_id=e.id, tipo="nfe", modelo="55", situacao="autorizada", completo=True)
+    db.add_all([
+        Documento(chave="1" * 44, numero=1, operacao="entrada", papel="destinatario", cfop="5102", emit_uf="BA",
+                  dest_uf="SE", **comuns),
+        Documento(chave="2" * 44, numero=2, operacao="saida", papel="emitente", cfop="6102", emit_uf="SE",
+                  dest_uf="AL", **comuns),
+    ])
+    db.commit()
+
+    def numeros(busca):
+        f = consultas.de_parametros({"busca": busca})
+        return sorted(d.numero for d in db.scalars(consultas.aplicar(f, t.id)))
+
+    assert numeros("cfop 5102") == [1]
+    assert numeros("CFOP:6102") == [2]
+    assert numeros("uf BA") == [1]      # entrada: UF de quem emitiu
+    assert numeros("uf al") == [2]      # saída: UF do destinatário
+    assert numeros("uf SE") == []
+    assert db.scalar(_select(Documento.id).where(Documento.tenant_id == t.id)) is not None
