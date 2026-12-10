@@ -1,0 +1,6 @@
+<nav class="abas" aria-label="Escritório">
+  {% if pode(usuario, 'admin') %}<a href="/escritorio"{% if caminho.startswith('/escritorio') %} class="ativo"{% endif %}>{{ icone('config') }} Escritório</a>{% endif %}
+  <a href="/usuarios"{% if caminho.startswith('/usuarios') %} class="ativo"{% endif %}>{{ icone('usuarios') }} Usuários e perfis</a>
+  {% if pode(usuario, 'admin') %}<a href="/integracoes"{% if caminho.startswith('/integracoes') %} class="ativo"{% endif %}>{{ icone('integracoes') }} Integrações</a>{% endif %}
+  <a href="/atividade"{% if caminho.startswith('/atividade') %} class="ativo"{% endif %}>{{ icone('atividade') }} Atividade</a>
+</nav>

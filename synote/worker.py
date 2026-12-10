@@ -19,7 +19,7 @@ from .config import get_settings
 from .db import SessionLocal, agora
 from .models import (ChavePendente, ControleNSU, DominioEmpresa, Empresa, IntegracaoDominio, Sessao, Tenant,
                      SerieSaida, TokenSenha)
-from .services import captura, certificados, saida
+from .services import captura, certificados, exportacoes, ingestao, rotinas, saida
 
 log = logging.getLogger("synote.worker")
 _SERVICOS = {"nfe": Empresa.capt_nfe, "cte": Empresa.capt_cte, "nfse": Empresa.capt_nfse}
@@ -105,9 +105,14 @@ def _executar_pendentes(empresa_id: int) -> None:
         if emp is None:
             return
         try:
+            inicio = time.monotonic()
             r = saida.baixar_pendentes(db, emp)
             if r.get("baixadas"):
                 log.info("Saídas %s: %s XML baixados", emp.documento, r["baixadas"])
+                total = ingestao.Resultado(novos=int(r["baixadas"]))
+                captura.registrar_consulta(db, emp, "pendentes", inicio, True, None,
+                                           f"{r['baixadas']} XML de notas emitidas baixado(s).", total)
+                db.commit()
         except Exception:
             db.rollback()
             log.exception("Falha ao baixar XML pendentes da empresa %s", empresa_id)
@@ -134,9 +139,14 @@ def _executar_saida(empresa_id: int) -> None:
         if emp is None:
             return
         try:
+            inicio = time.monotonic()
             r = saida.varrer_empresa(db, emp)
             if r.get("encontradas"):
                 log.info("Saídas %s: %s notas encontradas", emp.documento, r["encontradas"])
+            total = ingestao.Resultado(novos=int(r.get("encontradas") or 0))
+            captura.registrar_consulta(db, emp, "serie", inicio, True, None,
+                                       f"Numeração conferida: {total.novos} nota(s) localizada(s).", total)
+            db.commit()
         except Exception:
             db.rollback()
             log.exception("Falha na varredura de saídas da empresa %s", empresa_id)
@@ -186,6 +196,19 @@ def _manutencao() -> None:
         certificados.verificar_vencimentos(db)
         captura.agendar_estaduais(db)
         db.commit()
+        try:
+            rotinas.manutencao(db)
+            db.commit()
+        except Exception:
+            db.rollback()
+            log.exception("Falha nas rotinas periódicas")
+
+
+def _exportacoes() -> None:
+    try:
+        exportacoes.processar_pendentes()
+    except Exception:
+        log.exception("Falha ao gerar downloads em segundo plano")
 
 
 def executar(parar: threading.Event) -> None:
@@ -194,6 +217,7 @@ def executar(parar: threading.Event) -> None:
              "SIMULADA" if s.sefaz_simulado else ("produção" if s.sefaz_ambiente == 1 else "homologação"))
     ultima_manutencao = 0.0
     ultimo_dominio = 0.0
+    exportando = None
     em_curso: set = set()
     with ThreadPoolExecutor(max_workers=s.worker_threads, thread_name_prefix="synote") as pool:
         while not parar.is_set():
@@ -208,6 +232,8 @@ def executar(parar: threading.Event) -> None:
                         em_curso.add(pool.submit(_executar_saida, emp_id))
                     for emp_id in _reservar_pendentes(max(1, livres // 2)):
                         em_curso.add(pool.submit(_executar_pendentes, emp_id))
+                if exportando is None or exportando.done():
+                    exportando = pool.submit(_exportacoes)
                 if time.monotonic() - ultimo_dominio > 600:
                     ultimo_dominio = time.monotonic()
                     em_curso.add(pool.submit(_enviar_dominio))

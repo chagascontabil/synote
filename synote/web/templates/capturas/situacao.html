@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block titulo %}Captura{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Captura</h1>
+  {% if pode(usuario, 'operador') and total %}
+  <form method="post" action="/capturas/buscar">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <button type="submit" class="btn primario" data-confirmar="Buscar as notas de todas as empresas?" data-detalhe="Quem foi consultado há menos de 1 hora fica para a próxima janela da SEFAZ." data-ok="Buscar todas">{{ icone('atualizar') }} Buscar todas</button>
+  </form>
+  {% endif %}
+</div>
+
+<nav class="abas" aria-label="Captura">
+  <a class="ativo" href="/capturas" aria-current="page">Situação</a>
+  <a href="/capturas/historico">Histórico</a>
+</nav>
+
+{% if total %}
+<div class="numeros seis">
+  <a class="numero" href="/capturas?situacao=em_dia"><span class="chip verde">{{ icone('ok') }}</span><span>Em dia</span><b>{{ n.em_dia|inteiro }}</b></a>
+  <a class="numero{{ ' atencao' if n.erro }}" href="/capturas?situacao=erro"><span class="chip rubro">{{ icone('alerta') }}</span><span>Com erro</span><b>{{ n.erro|inteiro }}</b></a>
+  <a class="numero{{ ' atencao' if n.sem_certificado }}" href="/capturas?situacao=sem_certificado"><span class="chip ambar">{{ icone('certificados') }}</span><span>Sem certificado</span><b>{{ n.sem_certificado|inteiro }}</b></a>
+  <a class="numero" href="/capturas?situacao=aguardando" title="Empresas aguardando a primeira busca"><span class="chip">{{ icone('relogio') }}</span><span>Aguardando 1ª busca</span><b>{{ n.aguardando|inteiro }}</b></a>
+  <a class="numero" href="/capturas/historico?resultado=novas"><span class="chip ciano">{{ icone('notas') }}</span><span>Notas em 24 horas</span><b>{{ n.novas|inteiro }}</b></a>
+  <a class="numero" href="/capturas/historico"><span class="chip">{{ icone('captura') }}</span><span>Última consulta</span><b>{{ n.ultima|data('%H:%M') if n.ultima else '—' }}</b>{% if n.ultima %}<small>{{ n.ultima|data }}</small>{% endif %}</a>
+</div>
+
+<form class="filtros espaco" method="get" action="/capturas" data-auto>
+  <div class="busca">
+    {{ icone('busca') }}
+    <input type="search" name="busca" value="{{ busca }}" placeholder="Nome ou CNPJ" aria-label="Buscar empresas">
+  </div>
+  <select name="situacao" aria-label="Situação">
+    <option value="">Todas as situações</option>
+    {% for codigo, rotulo in opcoes %}<option value="{{ codigo }}"{{ ' selected' if situacao == codigo }}>{{ rotulo }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="btn">Filtrar</button>
+</form>
+
+<div class="resumo-lista">
+  <span><b class="num">{{ linhas|length|inteiro }}</b> {{ 'empresa' if linhas|length == 1 else 'empresas' }}</span>
+  {% if busca or situacao %}<a href="/capturas">Limpar filtros</a>{% endif %}
+</div>
+{% endif %}
+
+{% if linhas %}
+<div class="tabela-caixa">
+  <table class="tabela-captura">
+    <thead>
+      <tr>
+        <th>Empresa</th>
+        {% for rotulo in rotulos %}<th>{{ rotulo }}</th>{% endfor %}
+        <th>Saídas</th>
+        <th>Última consulta</th>
+        <th>Última resposta</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for l in linhas %}
+      <tr data-href="/empresas/{{ l.e.id }}">
+        <td>
+          <a class="principal-txt" href="/empresas/{{ l.e.id }}" title="{{ l.e.razao_social }}">{{ l.e.razao_social }}</a>
+          <span class="sec num">{{ l.e.documento|doc }}</span>
+        </td>
+        {% for s in l.selos %}
+        <td class="sem-quebra">
+          {% if s.codigo == 'sem_serie' %}<span class="fraco" title="{{ s.dica }}">—</span>
+          {% else %}<span class="selo {{ s.classe }}"{% if s.dica %} title="{{ s.dica }}"{% endif %}>{{ s.rotulo }}</span>{% endif %}
+          {% if s.nota %}<span class="sec">{{ s.nota }}</span>{% endif %}
+        </td>
+        {% endfor %}
+        <td class="num sem-quebra">
+          {{ l.ultima|data('%d/%m %H:%M') }}
+          {% if l.proxima_txt %}<span class="sec">Próxima: {{ l.proxima_txt }}</span>{% endif %}
+        </td>
+        <td class="quebra">
+          {{ l.resposta or '—' }}
+          {% if l.total %}<span class="sec num">{{ l.total|inteiro }} {{ 'nota capturada' if l.total == 1 else 'notas capturadas' }}</span>{% endif %}
+        </td>
+        <td class="acoes">
+          {% if pode(usuario, 'operador') %}
+          <form method="post" action="/capturas/buscar">
+            <input type="hidden" name="_csrf" value="{{ csrf }}">
+            <input type="hidden" name="empresa_id" value="{{ l.e.id }}">
+            <button type="submit" class="btn liso so-icone" title="Buscar agora" aria-label="Buscar agora as notas de {{ l.e.nome }}"{{ ' disabled' if not l.pode_buscar }}>{{ icone('atualizar') }}</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="cartao">
+  <div class="vazio">
+    {{ icone('captura') }}
+    {% if total %}
+    <p>Nenhuma empresa com esses filtros.</p>
+    <a class="btn" href="/capturas">Limpar filtros</a>
+    {% else %}
+    <p>Nenhuma empresa cadastrada.</p>
+    <a class="btn" href="/empresas">Ver empresas</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

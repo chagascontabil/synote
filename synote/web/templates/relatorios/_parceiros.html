@@ -1,0 +1,40 @@
+{% from "relatorios/_macros.html" import vazio, pct %}
+<div class="pilha">
+{% for operacao, lado in dados.items() %}
+<section class="cartao">
+  <div class="cab">
+    <h2>{{ icone('entrada' if operacao == 'entrada' else 'saida') }} {{ 'Fornecedores' if operacao == 'entrada' else 'Clientes' }}</h2>
+    <span class="fraco num">{{ lado.qtd|inteiro }} {{ 'nota' if lado.qtd == 1 else 'notas' }} · R$ {{ lado.valor|moeda }}</span>
+  </div>
+  {% if lado.linhas %}
+  <div class="corpo sem-borda rolar-x">
+    <table>
+      <thead><tr><th class="dir">#</th><th>{{ 'Fornecedor' if operacao == 'entrada' else 'Cliente' }}</th><th class="dir">Notas</th><th class="dir">Valor</th><th class="dir">Participação</th><th class="col-opc"></th><th></th></tr></thead>
+      <tbody>
+        {% for l in lado.linhas %}
+        {% set link = '/notas?' ~ periodo ~ '&operacao=' ~ operacao ~ '&situacao=autorizada&busca=' ~ l.doc|urlencode if l.doc else '' %}
+        <tr{% if link %} data-href="{{ link }}"{% endif %}>
+          <td class="dir num suave">{{ loop.index }}</td>
+          <td>
+            <span class="principal-txt">{{ l.nome or 'Não identificado' }}</span>
+            {% if l.doc %}<span class="sec num">{{ l.doc|doc }}</span>{% endif %}
+          </td>
+          <td class="dir num">{{ l.qtd|inteiro }}</td>
+          <td class="dir num">{{ l.valor|moeda }}</td>
+          <td class="dir num">{{ pct(l.pct) }}</td>
+          <td class="col-opc col-barra">
+            <svg class="barra-h" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="trilho" width="100" height="8" rx="4"/><rect class="valor{{ ' s' if operacao == 'saida' }}" width="{{ l.pct|round(1) }}" height="8" rx="4"/></svg>
+          </td>
+          <td class="acoes">{% if link %}<a class="btn liso so-icone" href="{{ link }}" title="Ver notas" aria-label="Ver notas de {{ l.nome }}">{{ icone('olho') }}</a>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if lado.cortado %}<p class="fraco nota-rodape">Os {{ lado.limite }} maiores. A planilha traz a lista completa.</p>{% endif %}
+  {% else %}
+  <div class="vazio compacto"><p>Nenhuma nota autorizada neste período.</p></div>
+  {% endif %}
+</section>
+{% endfor %}
+</div>

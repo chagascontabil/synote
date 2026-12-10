@@ -14,6 +14,8 @@ from ..deps import exigir, ids_permitidos, render, usuario_logado, verificar_csr
 
 router = APIRouter()
 _BR = timezone(timedelta(hours=-3))
+_MESES = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro",
+          "novembro", "dezembro")
 
 
 @router.get("/")
@@ -23,6 +25,12 @@ def inicio(request: Request, db: Session = Depends(get_db), usuario: Usuario = D
 
     def base(*cond):
         q = select(func.count(Documento.id)).where(Documento.tenant_id == t, *cond)
+        if ids is not None:
+            q = q.where(Documento.empresa_id.in_(ids or [-1]))
+        return db.scalar(q) or 0
+
+    def soma(*cond):
+        q = select(func.sum(Documento.valor)).where(Documento.tenant_id == t, Documento.situacao == "autorizada", *cond)
         if ids is not None:
             q = q.where(Documento.empresa_id.in_(ids or [-1]))
         return db.scalar(q) or 0
@@ -46,6 +54,8 @@ def inicio(request: Request, db: Session = Depends(get_db), usuario: Usuario = D
                            Documento.manifestacao.in_(("", "ciencia")), Documento.situacao == "autorizada",
                            Documento.emitido_em >= agora() - timedelta(days=90)),
         "sem_xml": base(Documento.completo.is_(False)),
+        "valor_entradas": soma(Documento.emitido_em >= inicio_mes, Documento.operacao == "entrada"),
+        "valor_saidas": soma(Documento.emitido_em >= inicio_mes, Documento.operacao == "saida"),
     }
 
     # volume por dia (14 dias) para o gráfico
@@ -84,7 +94,9 @@ def inicio(request: Request, db: Session = Depends(get_db), usuario: Usuario = D
         q_pend = q_pend.where(ChavePendente.empresa_id.in_(ids or [-1]))
     pendentes_saida = db.scalar(q_pend) or 0
     return render(request, "painel.html", db, n=numeros, grafico=grafico, alertas=alertas,
-                  vencendo=vencendo, ultima=ultima, mes_ini=inicio_mes.strftime("%Y-%m-%d"), recentes=recentes, pendentes_saida=pendentes_saida)
+                  vencendo=vencendo, ultima=ultima, mes_ini=inicio_mes.strftime("%Y-%m-%d"), recentes=recentes,
+                  pendentes_saida=pendentes_saida, primeiro_nome=(usuario.nome.split() or [""])[0],
+                  mes_nome=_MESES[inicio_mes.month - 1])
 
 
 @router.post("/alertas/{alerta_id}/resolver", dependencies=[Depends(verificar_csrf)])

@@ -3,7 +3,8 @@
 {% block largura %} medio{% endblock %}
 {% block conteudo %}
 {% set modo = integ.modo if integ else 'pasta' %}
-<div class="topo"><h1>Integrações</h1></div>
+<div class="topo"><h1>Configurações</h1></div>
+{% include "_abas_escritorio.html" %}
 
 <div class="pilha">
   <section class="cartao">

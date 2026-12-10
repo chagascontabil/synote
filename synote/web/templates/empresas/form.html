@@ -7,6 +7,18 @@
 
 {% if erro %}<div class="erro-campo" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></div>{% endif %}
 
+{% if not empresa %}
+<form method="get" action="/empresas/nova" class="cartao espaco-baixo">
+  <div class="corpo">
+    <label for="cnpj">Preencher pelo CNPJ</label>
+    <div class="campo-acao">
+      <input type="text" id="cnpj" name="cnpj" value="{{ dados.documento|doc if dados.documento else '' }}" maxlength="18" placeholder="00.000.000/0000-00" required>
+      <button type="submit" class="btn">{{ icone('busca') }} Buscar dados</button>
+    </div>
+  </div>
+</form>
+{% endif %}
+
 <form method="post" action="{{ '/empresas/' ~ empresa.id ~ '/editar' if empresa else '/empresas/nova' }}" class="cartao">
   <div class="corpo">
     <input type="hidden" name="_csrf" value="{{ csrf }}">

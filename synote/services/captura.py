@@ -8,6 +8,7 @@ e uma rejeição 656 (consumo indevido) suspende as consultas daquele CNPJ.
 from __future__ import annotations
 
 import logging
+import time
 from datetime import timedelta, timezone
 
 from sqlalchemy import select
@@ -18,7 +19,7 @@ from ..db import agora, aware
 from ..fiscal.eventos import MANIFESTACOES, PRAZO_CIENCIA_DIAS, PRAZO_CONCLUSIVA_DIAS
 from ..fiscal.gateway import Gateway, abrir_gateway
 from ..fiscal.soap import ErroComunicacao
-from ..models import ControleNSU, Documento, Empresa, Evento, Tenant, Usuario
+from ..models import ConsultaLog, ControleNSU, Documento, Empresa, Evento, Tenant, Usuario
 from . import certificados, ingestao
 from .registro import alertar, auditar, resolver_alerta
 
@@ -63,9 +64,21 @@ def _adiar(controle: ControleNSU, minutos: float) -> None:
     controle.proxima_consulta_em = agora() + timedelta(minutes=minutos)
 
 
+def registrar_consulta(db: Session, empresa: Empresa, servico: str, inicio: float, ok: bool,
+                       cstat: str | None, mensagem: str | None, total: ingestao.Resultado | None = None) -> None:
+    """Guarda a rodada no histórico de consultas, visível ao usuário em Captura."""
+    db.add(ConsultaLog(
+        tenant_id=empresa.tenant_id, empresa_id=empresa.id, servico=servico[:10],
+        duracao_ms=int((time.monotonic() - inicio) * 1000), ok=ok, cstat=(cstat or "")[:10] or None,
+        mensagem=(mensagem or "")[:500] or None,
+        novos=total.novos if total else 0, atualizados=total.atualizados if total else 0,
+        eventos=total.eventos if total else 0))
+
+
 def capturar(db: Session, empresa: Empresa, servico: str) -> dict:
     """Executa uma rodada de captura. Faz commit a cada lote."""
     s = get_settings()
+    inicio = time.monotonic()
     controle = controle_de(db, empresa, servico)
     total = ingestao.Resultado()
     try:
@@ -73,11 +86,13 @@ def capturar(db: Session, empresa: Empresa, servico: str) -> dict:
     except SemCertificado as e:
         controle.ultimo_motivo, controle.ultimo_cstat = str(e), "cert"
         _adiar(controle, 360)
+        registrar_consulta(db, empresa, servico, inicio, False, "cert", str(e))
         db.commit()
         return {"ok": False, "mensagem": str(e)}
     except Exception as e:  # certificado ilegível etc.
         controle.ultimo_motivo, controle.ultimo_cstat = f"Certificado: {e}"[:500], "cert"
         _adiar(controle, 360)
+        registrar_consulta(db, empresa, servico, inicio, False, "cert", f"Certificado: {e}")
         db.commit()
         return {"ok": False, "mensagem": str(e)}
 
@@ -110,6 +125,9 @@ def capturar(db: Session, empresa: Empresa, servico: str) -> dict:
     finally:
         gw.fechar()
         db.commit()
+    bom = controle.ultimo_cstat not in ("rede", "cert") and (controle.erros_seguidos or 0) == 0
+    registrar_consulta(db, empresa, servico, inicio, bom, controle.ultimo_cstat, mensagem, total)
+    db.commit()
     return {"ok": controle.ultimo_cstat not in ("rede", "cert"), "mensagem": mensagem,
             "novos": total.novos, "atualizados": total.atualizados, "eventos": total.eventos}
 

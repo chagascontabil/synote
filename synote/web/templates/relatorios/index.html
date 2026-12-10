@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}Relatórios{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Relatórios</h1>
+  <a class="btn" href="/relatorios?visao={{ visao }}&amp;{{ filtros_qs }}&amp;formato=xlsx">{{ icone('planilha') }} Excel</a>
+</div>
+
+<nav class="abas" aria-label="Relatórios disponíveis">
+  {% for codigo, rotulo in visoes %}
+  <a{% if codigo == visao %} class="ativo" aria-current="page"{% endif %} href="/relatorios?visao={{ codigo }}&amp;{{ filtros_qs }}">{{ rotulo }}</a>
+  {% endfor %}
+</nav>
+
+<form class="filtros" method="get" action="/relatorios" data-auto>
+  <input type="hidden" name="visao" value="{{ visao }}">
+  <select name="empresa" aria-label="Empresa">
+    <option value="">Todas as empresas</option>
+    {% for e in empresas %}<option value="{{ e.id }}"{{ ' selected' if f.empresa_id == e.id }}>{{ e.nome }}</option>{% endfor %}
+  </select>
+  <input type="date" name="de" value="{{ f.de.isoformat() }}" aria-label="Emitidas a partir de">
+  <span class="ate">até</span>
+  <input type="date" name="ate" value="{{ f.ate.isoformat() }}" aria-label="Emitidas até">
+  {% if visao == 'numeracao' %}
+  <input type="hidden" name="operacao" value="{{ f.operacao }}">
+  {% else %}
+  <select name="operacao" aria-label="Entrada ou saída">
+    <option value="">Entradas e saídas</option>
+    <option value="entrada"{{ ' selected' if f.operacao == 'entrada' }}>Entradas</option>
+    <option value="saida"{{ ' selected' if f.operacao == 'saida' }}>Saídas</option>
+  </select>
+  {% endif %}
+  <button type="submit" class="btn">Filtrar</button>
+</form>
+
+{% include "relatorios/_" ~ visao ~ ".html" %}
+{% endblock %}

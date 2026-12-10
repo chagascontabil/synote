@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from ..db import agora, aware, get_db
 from ..models import ApiKey, Documento, Empresa, Evento, Tenant
 from ..security.crypto import hash_token
-from ..services import consultas, ingestao
+from ..services import consultas, exportacoes, ingestao
 from ..web.deps import ip_cliente, limite_api
 
 router = APIRouter(prefix="/api/v1")
@@ -160,6 +160,10 @@ def enviar_xml(envio: _Envio, k: ApiKey = Depends(_escrita), db: Session = Depen
         r = ingestao.registrar_xml(db, k.tenant_id, xml, "api", permitidas={k.empresa_id} if k.empresa_id else None)
         r.erros = [f"{a.nome}: {e}" for e in r.erros]
         total.somar(r)
+    if envio.arquivos:
+        # histórico de importações: uma linha por chave e por hora, não uma por chamada
+        exportacoes.registrar_importacao(db, k.tenant_id, "agente" if k.somente_envio else "api", k.nome,
+                                         len(envio.arquivos), total, quem=f"Chave {k.prefixo}", acumular=True)
     db.commit()
     return {"novos": total.novos, "atualizados": total.atualizados, "ignorados": total.ignorados,
             "eventos": total.eventos, "sem_empresa": total.sem_empresa, "erros": total.erros[:50]}

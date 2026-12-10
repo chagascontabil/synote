@@ -10,7 +10,7 @@
   <a class="btn primario" href="/notas/{{ d.id }}/xml">{{ icone('baixar') }} Baixar XML</a>
   {% if d.tipo in TIPOS_COM_PDF %}<a class="btn" href="/notas/{{ d.id }}/pdf" target="_blank" rel="noopener">{{ icone('pdf') }} Abrir PDF</a>{% endif %}
   {% endif %}
-  {% if pode(usuario, 'operador') and (manifestavel or d.tipo in ('nfe', 'nfce')) %}
+  {% if pode(usuario, 'operador') %}
   <form method="post" action="/notas/acao" class="linha">
     <input type="hidden" name="_csrf" value="{{ csrf }}">
     <input type="hidden" name="ids" value="{{ d.id }}">
@@ -21,15 +21,22 @@
       <button type="button" class="btn" data-menu aria-haspopup="true">Manifestar {{ icone('baixo') }}</button>
       <div class="menu-lista abaixo">
         <button type="submit" name="acao" value="manifestar:ciencia">Ciência da operação</button>
+        {% if pode(usuario, 'gerente') %}
         <button type="submit" name="acao" value="manifestar:confirmada" data-confirmar="Confirmar a operação desta nota?" data-detalhe="A confirmação é registrada na SEFAZ." data-ok="Confirmar operação">Confirmar operação</button>
         <button type="submit" name="acao" value="manifestar:desconhecida" data-confirmar="Desconhecer a operação desta nota?" data-detalhe="Use quando a empresa não reconhece a compra. O registro vai para a SEFAZ." data-ok="Desconhecer operação" data-perigo>Desconhecer operação</button>
         <button type="button" data-justificar>Operação não realizada</button>
+        {% endif %}
       </div>
     </div>
     <button type="submit" name="acao" value="manifestar:nao_realizada" class="oculto" tabindex="-1" data-nao-realizada aria-hidden="true"></button>
     {% endif %}
     {% if d.tipo in ('nfe', 'nfce') %}
     <button type="submit" class="btn" name="acao" value="verificar">{{ icone('atualizar') }} Conferir na SEFAZ</button>
+    {% endif %}
+    {% if d.conferido_em %}
+    <button type="submit" class="btn" name="acao" value="desconferir">{{ icone('x') }} Desmarcar conferência</button>
+    {% else %}
+    <button type="submit" class="btn" name="acao" value="conferir">{{ icone('ok') }} Marcar como conferida</button>
     {% endif %}
   </form>
   {% endif %}
@@ -40,6 +47,7 @@
   <span class="selo">{{ 'Entrada' if d.operacao == 'entrada' else 'Saída' }}</span>
   {% if not d.completo %}<span class="selo alerta">Sem XML</span>{% endif %}
   {% if d.manifestacao %}<span class="selo marca-s">{{ MANIFESTACOES.get(d.manifestacao, d.manifestacao) }}</span>{% endif %}
+  {% if d.conferido_em and pode(usuario, 'leitor') %}<span class="selo ok">Conferida</span>{% endif %}
   {% if manifestavel and d.manifestacao in ('', 'ciencia') and prazo.conclusiva is not none %}
     {% if prazo.conclusiva >= 0 %}<span class="fraco">Manifestar em até {{ prazo.conclusiva }} dia{{ 's' if prazo.conclusiva != 1 }}</span>
     {% else %}<span class="fraco">Prazo de manifestação encerrado</span>{% endif %}
@@ -73,6 +81,7 @@
         <dt>Empresa</dt><dd><a href="/empresas/{{ d.empresa.id }}">{{ d.empresa.nome }}</a></dd>
         <dt>Entrou no cofre</dt><dd>{{ d.capturado_em|datahora }}</dd>
         {% if d.verificado_em %}<dt>Conferida na SEFAZ</dt><dd>{{ d.verificado_em|datahora }}</dd>{% endif %}
+        {% if d.conferido_em and pode(usuario, 'leitor') %}<dt>Conferida</dt><dd>{{ d.conferido_em|datahora }}{% if conferente %} · por {{ conferente }}{% endif %}</dd>{% endif %}
       </dl>
     </div>
   </section>

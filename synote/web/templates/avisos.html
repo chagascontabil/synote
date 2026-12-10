@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titulo %}Avisos{% endblock %}
+{% block largura %} medio{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Avisos</h1>
+  {% if not resolvidos and linhas and pode(usuario, 'operador') %}
+  <form method="post" action="/avisos/resolver-todos">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <button type="submit" class="btn" data-confirmar="Marcar todos os avisos como resolvidos?" data-detalhe="Se o problema continuar, o aviso volta a aparecer." data-ok="Resolver todos">{{ icone('ok') }} Resolver todos</button>
+  </form>
+  {% endif %}
+</div>
+
+<nav class="abas" aria-label="Avisos">
+  <a{% if not resolvidos %} class="ativo" aria-current="page"{% endif %} href="/avisos">Em aberto{% if abertos %} <span class="selo erro">{{ abertos|inteiro }}</span>{% endif %}</a>
+  <a{% if resolvidos %} class="ativo" aria-current="page"{% endif %} href="/avisos?aba=resolvidos">Resolvidos</a>
+</nav>
+
+{% if linhas %}
+<section class="cartao">
+  <ul class="lista-simples">
+    {% for l in linhas %}
+    <li>
+      <span class="ponto {{ 'ok' if resolvidos else {'erro': 'erro', 'alerta': 'alerta'}.get(l.selo[1], '') }}"></span>
+      <span class="txt">{{ l.a.mensagem }}
+        <small>{% if l.empresa %}<a href="/empresas/{{ l.a.empresa_id }}">{{ l.empresa }}</a> · {% endif %}{{ 'Resolvido em' if resolvidos else 'Desde' }} {{ (l.a.atualizado_em if resolvidos else l.a.criado_em)|datahora }}</small>
+      </span>
+      <span class="selo {{ l.selo[1] }}">{{ l.selo[0] }}</span>
+      {% if not resolvidos and pode(usuario, 'operador') %}
+      <form method="post" action="/avisos/{{ l.a.id }}/resolver">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <button type="submit" class="btn liso so-icone" title="Marcar como resolvido" aria-label="Marcar como resolvido">{{ icone('ok') }}</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% if linhas|length >= limite %}<p class="fraco espaco-cima">Mostrando os {{ limite }} mais recentes.</p>{% endif %}
+{% else %}
+<div class="cartao">
+  <div class="vazio">
+    {{ icone('ok' if not resolvidos else 'sino') }}
+    <p>{{ 'Nenhum aviso resolvido.' if resolvidos else 'Tudo em ordem.' }}</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

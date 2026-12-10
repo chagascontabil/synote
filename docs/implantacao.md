@@ -21,7 +21,12 @@
 4. Abra `https://seu-domínio/primeiro-acesso`. O código de instalação pedido na tela é
    gravado no arquivo `/dados/codigo-instalacao.txt`
    (`docker compose exec app cat /dados/codigo-instalacao.txt`).
-5. Entre, envie os certificados e confira em Empresas se a busca automática ficou "Em dia".
+5. Entre, envie os certificados e confira em Captura se a busca automática ficou "Em dia".
+
+Quem cria o primeiro escritório é o administrador da instalação: ele enxerga o menu
+**Administração** (`/admin`), onde cadastra os demais escritórios, define plano e limites,
+suspende ou reativa e gera o link de senha do responsável. Cada escritório só vê os
+próprios dados; o painel de administração mostra apenas números de uso.
 
 Libere no firewall apenas as portas 80 e 443 (e o SSH restrito ao seu IP).
 
@@ -79,5 +84,5 @@ use o mesmo esquema de HTTPS (Caddy) — nunca exponha a porta 8000 diretamente 
 * Valide a integração com a API do Domínio com credenciais reais.
 * Tenha termos de uso, política de privacidade e contrato de operador de dados (LGPD):
   o sistema guarda certificados digitais e documentos fiscais de terceiros.
-* Ligue a verificação em duas etapas para todos: Usuários → "Exigir duas etapas de todos".
+* Ligue a verificação em duas etapas para todos: Configurações → Escritório → "Exigir de todos".
 * Para o programa de envio, crie uma chave de API por cliente, com a permissão "Envio de XML" e a empresa dele.

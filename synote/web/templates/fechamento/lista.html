@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block titulo %}Fechamento mensal{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Fechamento mensal</h1>
+  <span class="fraco">{{ mes_rotulo|capitalize }}</span>
+</div>
+
+<form class="filtros" method="get" action="/fechamento" data-auto>
+  <div class="busca">
+    {{ icone('busca') }}
+    <input type="search" name="busca" value="{{ busca }}" placeholder="Empresa ou CNPJ" aria-label="Buscar empresa">
+  </div>
+  <a class="btn so-icone" href="/fechamento?mes={{ mes_antes }}" title="Mês anterior" aria-label="Mês anterior">{{ icone('esq') }}</a>
+  <input type="month" name="mes" value="{{ mes }}" aria-label="Mês">
+  {% if mes_depois %}
+  <a class="btn so-icone" href="/fechamento?mes={{ mes_depois }}" title="Próximo mês" aria-label="Próximo mês">{{ icone('dir') }}</a>
+  {% else %}
+  <button type="button" class="btn so-icone" disabled aria-label="Próximo mês">{{ icone('dir') }}</button>
+  {% endif %}
+  <select name="situacao" aria-label="Situação">
+    <option value="">Todas as situações</option>
+    {% for codigo, rotulo in situacoes %}<option value="{{ codigo }}"{{ ' selected' if situacao == codigo }}>{{ rotulo }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="btn">Filtrar</button>
+</form>
+
+{% if tem_empresas %}
+<div class="numeros">
+  <a class="numero" href="/fechamento?mes={{ mes }}&amp;situacao=fechado"><span class="chip verde">{{ icone('cadeado') }}</span><span>Fechadas</span><b>{{ contagem.get('fechado', 0)|inteiro }}</b></a>
+  <a class="numero" href="/fechamento?mes={{ mes }}&amp;situacao=pronto"><span class="chip">{{ icone('ok') }}</span><span>Prontas para fechar</span><b>{{ contagem.get('pronto', 0)|inteiro }}</b></a>
+  <a class="numero{{ ' atencao' if contagem.get('pendencias') }}" href="/fechamento?mes={{ mes }}&amp;situacao=pendencias"><span class="chip ambar">{{ icone('alerta') }}</span><span>Com pendências</span><b>{{ contagem.get('pendencias', 0)|inteiro }}</b></a>
+  <a class="numero" href="/fechamento?mes={{ mes }}&amp;situacao=sem_movimento"><span class="chip ciano">{{ icone('relogio') }}</span><span>Sem movimento</span><b>{{ contagem.get('sem_movimento', 0)|inteiro }}</b></a>
+</div>
+{% endif %}
+
+{% if linhas %}
+<div class="tabela-caixa espaco">
+  <table>
+    <thead><tr><th>Empresa</th><th class="dir">Entradas</th><th class="dir">Saídas</th><th>Pendências</th><th>Situação</th><th></th></tr></thead>
+    <tbody>
+      {% for l in linhas %}
+      {% set e = l.empresa %}
+      {% set notas = '/notas?empresa=' ~ e.id ~ '&' ~ periodo %}
+      <tr data-href="/fechamento/empresa/{{ e.id }}?mes={{ mes }}">
+        <td>
+          <a class="principal-txt" href="/fechamento/empresa/{{ e.id }}?mes={{ mes }}">{{ e.razao_social }}</a>
+          <span class="sec num">{{ e.documento|doc }}</span>
+        </td>
+        <td class="dir num"><span class="principal-txt normal">{{ l.entrada.qtd|inteiro }}</span><span class="sec">R$ {{ l.entrada.valor|moeda }}</span></td>
+        <td class="dir num"><span class="principal-txt normal">{{ l.saida.qtd|inteiro }}</span><span class="sec">R$ {{ l.saida.valor|moeda }}</span></td>
+        <td>
+          {% if l.pendencias %}
+          <div class="chips">
+            {% if l.sem_xml %}<a class="selo alerta" href="{{ notas }}&amp;xml=resumo&amp;situacao=autorizada">{{ l.sem_xml|inteiro }} sem XML</a>{% endif %}
+            {% if l.a_manifestar %}<a class="selo alerta" href="{{ notas }}&amp;manifestacao=pendente&amp;situacao=autorizada">{{ l.a_manifestar|inteiro }} a manifestar</a>{% endif %}
+            {% if l.faltantes %}<a class="selo alerta" href="/relatorios?visao=numeracao&amp;empresa={{ e.id }}&amp;{{ periodo }}">{{ l.faltantes|inteiro }} {{ 'número faltando' if l.faltantes == 1 else 'números faltando' }}</a>{% endif %}
+          </div>
+          {% else %}
+          <span class="suave">—</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if l.situacao == 'fechado' %}
+          <span class="selo ok">Fechado</span>{% if l.mudou %} <span class="selo alerta" title="A quantidade de notas mudou depois do fechamento">Mudou</span>{% endif %}
+          <span class="sec">{{ l.fechamento.usuario_nome or '—' }} · {{ l.fechamento.fechado_em|datahora }}</span>
+          {% elif l.situacao == 'pronto' %}
+          <span class="selo info">Pronto</span>
+          {% elif l.situacao == 'pendencias' %}
+          <span class="selo alerta">Com pendências</span>
+          {% else %}
+          <span class="selo">Sem movimento</span>
+          {% endif %}
+        </td>
+        <td class="acoes">
+          <div class="linha sem-quebra-flex direita">
+            {% if l.total %}<a class="btn liso so-icone" href="/fechamento/pacote?empresa_id={{ e.id }}&amp;mes={{ mes }}" title="Baixar o pacote do mês" aria-label="Baixar o pacote do mês de {{ e.razao_social }}">{{ icone('baixar') }}</a>{% endif %}
+            {% if pode(usuario, 'gerente') %}
+            <form method="post" action="/fechamento/{{ 'reabrir' if l.situacao == 'fechado' else 'fechar' }}">
+              <input type="hidden" name="_csrf" value="{{ csrf }}">
+              <input type="hidden" name="empresa_id" value="{{ e.id }}">
+              <input type="hidden" name="mes" value="{{ mes }}">
+              {% if l.situacao == 'fechado' %}
+              <button type="submit" class="btn pequeno" data-confirmar="Reabrir {{ mes_rotulo }} de {{ e.nome }}?" data-detalhe="O registro do fechamento é apagado." data-ok="Reabrir">Reabrir</button>
+              {% elif l.pendencias %}
+              <button type="submit" class="btn pequeno" data-confirmar="Fechar com {{ l.pendencias|inteiro }} {{ 'pendência' if l.pendencias == 1 else 'pendências' }}?" data-detalhe="{{ e.nome }}, {{ mes_rotulo }}. As pendências ficam registradas no fechamento." data-ok="Fechar mesmo assim">Fechar</button>
+              {% else %}
+              <button type="submit" class="btn pequeno">Fechar</button>
+              {% endif %}
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="cartao espaco">
+  <div class="vazio">
+    {{ icone('fechamento') }}
+    {% if not tem_empresas %}
+    <p>Nenhuma empresa ativa.</p>
+    <a class="btn" href="/empresas">Ver empresas</a>
+    {% else %}
+    <p>Nenhuma empresa com esses filtros.</p>
+    <a class="btn" href="/fechamento?mes={{ mes }}">Limpar filtros</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

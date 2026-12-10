@@ -13,6 +13,28 @@
     });
   });
 
+  // ----- menu lateral: recolher (computador) e gaveta (celular) -----
+  var raiz = document.documentElement;
+  $$("[data-recolher]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var recolhida = raiz.getAttribute("data-lateral") === "recolhida";
+      if (recolhida) raiz.removeAttribute("data-lateral"); else raiz.setAttribute("data-lateral", "recolhida");
+      try { localStorage.setItem("synote-lateral", recolhida ? "aberta" : "recolhida"); } catch (e) {}
+    });
+  });
+  $$("[data-gaveta]").forEach(function (b) {
+    b.addEventListener("click", function (ev) { ev.stopPropagation(); raiz.setAttribute("data-gaveta", "aberta"); });
+  });
+  document.addEventListener("click", function (ev) {
+    if (raiz.getAttribute("data-gaveta") === "aberta" && !ev.target.closest("#lateral")) raiz.removeAttribute("data-gaveta");
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") {
+      raiz.removeAttribute("data-gaveta");
+      $$(".menu.aberto").forEach(function (m) { m.classList.remove("aberto"); });
+    }
+  });
+
   // ----- avisos -----
   $$("[data-fechar]").forEach(function (b) {
     b.addEventListener("click", function () { b.closest(".aviso").remove(); });
@@ -21,7 +43,7 @@
   if (passageiro) setTimeout(function () { passageiro.remove(); }, 6000);
 
   // ----- filtros aplicam na hora -----
-  $$("form[data-auto] select, form[data-auto] input[type=date]").forEach(function (el) {
+  $$("form[data-auto] select, form[data-auto] input[type=date], form[data-auto] input[type=month]").forEach(function (el) {
     el.addEventListener("change", function () { el.form.submit(); });
   });
 

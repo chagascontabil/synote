@@ -1,0 +1,26 @@
+{% from "relatorios/_macros.html" import vazio, pct %}
+{% if dados.linhas %}
+{% set t = dados.total %}
+<div class="tabela-caixa">
+  <table>
+    <thead><tr><th>UF</th><th class="dir">Entradas</th><th class="dir">Valor das entradas</th><th class="dir">Saídas</th><th class="dir">Valor das saídas</th><th class="dir">Total</th><th class="dir">Participação</th></tr></thead>
+    <tbody>
+      {% for l in dados.linhas %}
+      <tr>
+        <td>{% if l.uf %}<span class="principal-txt">{{ l.uf }}</span>{% else %}<span class="suave">Não informada</span>{% endif %}</td>
+        <td class="dir num">{{ l.entrada.qtd|inteiro }}</td>
+        <td class="dir num">{{ l.entrada.valor|moeda }}</td>
+        <td class="dir num">{{ l.saida.qtd|inteiro }}</td>
+        <td class="dir num">{{ l.saida.valor|moeda }}</td>
+        <td class="dir num">{{ l.valor|moeda }}</td>
+        <td class="dir num">{{ pct(l.valor / t.valor * 100 if t.valor else 0) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><td>Total</td><td class="dir num">{{ t.entrada.qtd|inteiro }}</td><td class="dir num">{{ t.entrada.valor|moeda }}</td><td class="dir num">{{ t.saida.qtd|inteiro }}</td><td class="dir num">{{ t.saida.valor|moeda }}</td><td class="dir num">{{ t.valor|moeda }}</td><td></td></tr></tfoot>
+  </table>
+</div>
+<p class="fraco espaco-cima">Entradas pela UF de quem emitiu; saídas pela UF do destinatário.</p>
+{% else %}
+{{ vazio() }}
+{% endif %}

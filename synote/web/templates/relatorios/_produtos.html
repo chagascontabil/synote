@@ -1,0 +1,55 @@
+{% from "relatorios/_macros.html" import vazio, pct %}
+{% if dados.cortado %}
+<div class="aviso alerta">{{ icone('alerta') }}<p>Foram lidas as {{ dados.lidos|inteiro }} notas mais recentes de {{ dados.notas|inteiro }} do período. Escolha uma empresa ou um período menor para ver tudo.</p></div>
+{% endif %}
+{% if dados.por_ncm %}
+<div class="resumo-lista">
+  <span><b class="num">{{ dados.lidos|inteiro }}</b> {{ 'nota lida' if dados.lidos == 1 else 'notas lidas' }} · <b class="num">{{ dados.por_produto|length|inteiro }}</b> {{ 'produto' if dados.por_produto|length == 1 else 'produtos' }} · <b class="num">R$ {{ dados.valor|moeda }}</b></span>
+</div>
+<div class="pilha">
+  <section class="cartao">
+    <div class="cab"><h2>{{ icone('etiqueta') }} Por NCM</h2></div>
+    <div class="corpo sem-borda rolar-x">
+      <table>
+        <thead><tr><th>NCM</th><th class="dir">Itens</th><th class="dir">Quantidade</th><th class="dir">Valor</th><th class="dir">Participação</th></tr></thead>
+        <tbody>
+          {% for n in dados.por_ncm[:200] %}
+          <tr>
+            <td>{% if n.ncm %}<span class="principal-txt num">{{ n.ncm }}</span>{% else %}<span class="suave">Sem NCM</span>{% endif %}</td>
+            <td class="dir num">{{ n.itens|inteiro }}</td>
+            <td class="dir num">{{ quantidade(n.quantidade) }}</td>
+            <td class="dir num">{{ n.valor|moeda }}</td>
+            <td class="dir num">{{ pct(n.valor / dados.valor * 100 if dados.valor else 0) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><td>Total</td><td></td><td></td><td class="dir num">{{ dados.valor|moeda }}</td><td></td></tr></tfoot>
+      </table>
+    </div>
+    {% if dados.por_ncm|length > 200 %}<p class="fraco nota-rodape">Os 200 NCM de maior valor. A planilha traz a lista completa.</p>{% endif %}
+  </section>
+
+  <section class="cartao">
+    <div class="cab"><h2>{{ icone('notas') }} Por produto</h2></div>
+    <div class="corpo sem-borda rolar-x">
+      <table>
+        <thead><tr><th>Produto</th><th>NCM</th><th>CFOP</th><th class="dir">Quantidade</th><th class="dir">Valor</th></tr></thead>
+        <tbody>
+          {% for p in dados.por_produto[:300] %}
+          <tr>
+            <td><span class="principal-txt">{{ p.descricao or '—' }}</span></td>
+            <td class="num">{{ p.ncm or '—' }}</td>
+            <td class="num">{{ p.cfop or '—' }}</td>
+            <td class="dir num sem-quebra">{{ quantidade(p.quantidade) }} {{ p.unidade }}</td>
+            <td class="dir num">{{ p.valor|moeda }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if dados.por_produto|length > 300 %}<p class="fraco nota-rodape">Os 300 produtos de maior valor. A planilha traz a lista completa.</p>{% endif %}
+  </section>
+</div>
+{% else %}
+{{ vazio('Nenhuma nota com XML completo neste período.') }}
+{% endif %}

@@ -85,6 +85,9 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = ""
 
+    # Consulta de CNPJ em bases públicas (cadastro da Receita). Desligada, só o que já foi guardado é usado.
+    consulta_cnpj: bool = True
+
     # Proxy reverso confiável (para ler X-Forwarded-For)
     trusted_proxies: str = "127.0.0.1"
 

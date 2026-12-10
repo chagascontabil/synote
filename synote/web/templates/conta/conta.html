@@ -2,38 +2,52 @@
 {% block titulo %}Minha conta{% endblock %}
 {% block largura %} medio{% endblock %}
 {% block conteudo %}
-<div class="topo">
-  <h1>Minha conta</h1>
-  <p class="sub">{{ usuario.email }} · {{ PAPEIS.get(usuario.papel, usuario.papel) }} · {{ usuario.tenant.nome }}</p>
+<div class="perfil-cab">
+  <span class="avatar grande">{{ usuario.nome[:1]|upper }}</span>
+  <div class="quem">
+    <h1>{{ usuario.nome }}</h1>
+    <p>{{ usuario.email }} · {{ PAPEIS.get(usuario.papel, usuario.papel) }} · {{ usuario.tenant.nome }}</p>
+  </div>
 </div>
 
 <div class="pilha">
   <form method="post" action="/conta" class="cartao">
+    <div class="cab"><h2>{{ icone('usuario') }} Perfil</h2></div>
     <div class="corpo">
       <input type="hidden" name="_csrf" value="{{ csrf }}">
-      <div class="campo">
-        <label for="nome">Nome</label>
-        <input type="text" id="nome" name="nome" value="{{ usuario.nome }}" maxlength="150" autocomplete="name" required>
+      <div class="campos-2">
+        <div class="campo">
+          <label for="nome">Nome</label>
+          <input type="text" id="nome" name="nome" value="{{ usuario.nome }}" maxlength="150" autocomplete="name" required>
+        </div>
+        <div class="campo">
+          <label for="email">E-mail de acesso</label>
+          <input type="email" id="email" value="{{ usuario.email }}" disabled>
+        </div>
       </div>
       <button type="submit" class="btn primario">Salvar</button>
     </div>
   </form>
 
   <section class="cartao">
-    <div class="cab"><h2>Segurança</h2></div>
+    <div class="cab"><h2>{{ icone('cadeado') }} Segurança</h2></div>
     <ul class="lista-simples">
       <li><span class="txt">Senha</span><a class="btn" href="/conta/senha">Alterar senha</a></li>
       <li>
-        <span class="txt">Verificação em duas etapas</span>
+        <span class="txt">Verificação em duas etapas<small>Senha e código do aplicativo autenticador ao entrar.</small></span>
         <span class="selo {{ 'ok' if usuario.totp_ativo else '' }}">{{ 'Ativa' if usuario.totp_ativo else 'Desativada' }}</span>
         <a class="btn" href="/conta/seguranca">{{ 'Gerenciar' if usuario.totp_ativo else 'Ativar' }}</a>
+      </li>
+      <li>
+        <span class="txt">Aparência<small>Tema claro ou escuro neste navegador.</small></span>
+        <button type="button" class="btn" data-tema>{{ icone('tema') }} Alternar tema</button>
       </li>
     </ul>
   </section>
 
   <section class="cartao">
     <div class="cab">
-      <h2>Acessos abertos</h2>
+      <h2>{{ icone('olho') }} Acessos abertos</h2>
       {% if sessoes|length > 1 %}
       <form method="post" action="/conta/sessoes/encerrar">
         <input type="hidden" name="_csrf" value="{{ csrf }}">
@@ -44,6 +58,7 @@
     <ul class="lista-simples">
       {% for s in sessoes %}
       <li>
+        <span class="ponto {{ 'ok' if s.id == sessao_id else '' }}"></span>
         <span class="txt">{{ s.user_agent|navegador }}<small class="num">{{ s.ip or '' }} · {{ s.ultimo_uso_em|datahora }}</small></span>
         {% if s.id == sessao_id %}<span class="selo marca-s">Este acesso</span>{% endif %}
       </li>

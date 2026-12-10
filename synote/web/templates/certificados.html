@@ -39,6 +39,7 @@
     {% endif %}
   </div>
 
+  {% if pode(usuario, 'gerente') %}
   <section class="cartao">
     <div class="cab"><h2>Enviar certificado A1</h2></div>
     <div class="corpo">
@@ -64,5 +65,6 @@
       </form>
     </div>
   </section>
+  {% endif %}
 </div>
 {% endblock %}

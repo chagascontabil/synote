@@ -1,0 +1,5 @@
+{% macro vazio(texto='Nenhuma nota autorizada neste período.') -%}
+<div class="cartao"><div class="vazio">{{ icone('relatorios') }}<p>{{ texto }}</p></div></div>
+{%- endmacro %}
+
+{% macro pct(valor) -%}{{ ('%.1f' % valor)|replace('.', ',') }}%{%- endmacro %}

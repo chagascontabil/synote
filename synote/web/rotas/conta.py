@@ -10,12 +10,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ...db import get_db
-from ...models import PAPEIS, PAPEL_NIVEL, Auditoria, Empresa, Sessao, Tenant, Usuario
+from ...models import PAPEIS, PAPEL_NIVEL, Auditoria, Documento, Empresa, Sessao, Usuario
 from ...security import senhas
 from ...security.crypto import cifrar_texto, decifrar_texto
 from ...services import usuarios as svc
 from ...services.registro import auditar
-from ..deps import (empresas_visiveis, exigir, exigir_superadmin, ip_cliente, render,
+from ..deps import (empresas_visiveis, exigir, ip_cliente, render,
                     restringir_usuario_empresas, sessao_atual, usuario_logado, verificar_csrf, voltar, formulario, ids_permitidos)
 
 router = APIRouter()
@@ -39,6 +39,15 @@ ACOES = {
     "sped.comparar": "Comparou SPED", "integracao.dominio": "Alterou integração Domínio",
     "api.chave_criar": "Criou chave de API", "api.chave_excluir": "Excluiu chave de API",
     "escritorio.criado": "Criou o escritório", "escritorio.editar": "Editou escritório",
+    "escritorio.dados": "Alterou os dados do escritório", "escritorio.duas_etapas": "Alterou a exigência de duas etapas",
+    "escritorio.suspender": "Suspendeu escritório", "escritorio.reativar": "Reativou escritório",
+    "capturas.buscar": "Pediu busca de notas", "avisos.resolver": "Resolveu aviso", "avisos.email": "Resumo de avisos por e-mail",
+    "fechamento.fechar": "Fechou o mês", "fechamento.reabrir": "Reabriu o mês", "fechamento.pacote": "Baixou o pacote do mês",
+    "notas.conferir": "Marcou notas como conferidas", "notas.desconferir": "Desmarcou conferência",
+    "link.criar": "Criou link de compartilhamento", "link.revogar": "Revogou link de compartilhamento",
+    "link.acesso": "Download por link de compartilhamento", "cnpj.consultar": "Consultou CNPJ na Receita",
+    "download.pedir": "Pediu download em segundo plano", "download.baixar": "Baixou arquivo gerado",
+    "download.excluir": "Excluiu download",
 }
 
 
@@ -57,7 +66,7 @@ def _obter_usuario(db: Session, quem: Usuario, usuario_id: int) -> Usuario:
 # ---------------- usuários ----------------
 
 @router.get("/usuarios")
-def usuarios(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir("admin"))):
+def usuarios(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir("gerente"))):
     lista = list(db.scalars(select(Usuario).where(Usuario.tenant_id == usuario.tenant_id)
                             .order_by(Usuario.papel != "dono", Usuario.nome)))
     return render(request, "usuarios/lista.html", db, lista=lista, link=None,
@@ -77,10 +86,13 @@ def _empresas_do_form(usuario: Usuario, form) -> tuple[list[int], bool]:
 
 @router.post("/usuarios", dependencies=[Depends(verificar_csrf)])
 def usuario_criar(request: Request, form=Depends(formulario), db: Session = Depends(get_db),
-                        usuario: Usuario = Depends(exigir("admin"))):
+                        usuario: Usuario = Depends(exigir("gerente"))):
     papel = str(form.get("papel") or "operador")
     if papel not in _papeis_que_pode_dar(usuario):
         raise HTTPException(403, "Você não pode atribuir este perfil.")
+    maximo = usuario.tenant.max_usuarios or 0
+    if maximo and (db.scalar(select(func.count(Usuario.id)).where(Usuario.tenant_id == usuario.tenant_id)) or 0) >= maximo:
+        return voltar("/usuarios", "O limite de usuários do seu plano foi atingido.", "erro")
     try:
         novo = svc.criar_usuario(db, usuario.tenant_id, str(form.get("nome") or ""), str(form.get("email") or ""), papel)
     except svc.ErroUsuario as e:
@@ -114,7 +126,7 @@ def exigir_duas_etapas(request: Request, exigir_: str = Form("", alias="exigir")
 
 @router.get("/usuarios/{usuario_id}")
 def usuario_form(request: Request, usuario_id: int, db: Session = Depends(get_db),
-                 usuario: Usuario = Depends(exigir("admin"))):
+                 usuario: Usuario = Depends(exigir("gerente"))):
     alvo = _obter_usuario(db, usuario, usuario_id)
     return render(request, "usuarios/form.html", db, alvo=alvo, papeis=_papeis_que_pode_dar(usuario),
                   empresas=empresas_visiveis(db, usuario),
@@ -123,7 +135,7 @@ def usuario_form(request: Request, usuario_id: int, db: Session = Depends(get_db
 
 @router.post("/usuarios/{usuario_id}", dependencies=[Depends(verificar_csrf)])
 def usuario_salvar(request: Request, usuario_id: int, form=Depends(formulario), db: Session = Depends(get_db),
-                         usuario: Usuario = Depends(exigir("admin")),
+                         usuario: Usuario = Depends(exigir("gerente")),
                          sess: Sessao | None = Depends(sessao_atual)):
     alvo = _obter_usuario(db, usuario, usuario_id)
     acao = str(form.get("acao") or "salvar")
@@ -279,7 +291,7 @@ def seguranca_salvar(request: Request, acao: str = Form(""), codigo: str = Form(
 
 @router.get("/atividade")
 def atividade(request: Request, pagina: int = 1, db: Session = Depends(get_db),
-              usuario: Usuario = Depends(exigir("admin"))):
+              usuario: Usuario = Depends(exigir("gerente"))):
     pagina = max(1, pagina)
     q = select(Auditoria).where(Auditoria.tenant_id == usuario.tenant_id).order_by(Auditoria.id.desc())
     registros = list(db.scalars(q.offset((pagina - 1) * 50).limit(51)))
@@ -287,54 +299,52 @@ def atividade(request: Request, pagina: int = 1, db: Session = Depends(get_db),
                   tem_mais=len(registros) > 50, acoes=ACOES)
 
 
-# ---------------- escritórios (dono do sistema) ----------------
+# ---------------- configurações do escritório ----------------
 
-def _linhas_escritorios(db: Session) -> list[dict]:
-    linhas = []
-    for t in db.scalars(select(Tenant).order_by(Tenant.nome)):
-        dono = db.scalar(select(Usuario).where(Usuario.tenant_id == t.id, Usuario.papel == "dono"))
-        linhas.append({
-            "t": t, "dono": dono,
-            "empresas": db.scalar(select(func.count(Empresa.id)).where(Empresa.tenant_id == t.id)) or 0,
-            "usuarios": db.scalar(select(func.count(Usuario.id)).where(Usuario.tenant_id == t.id)) or 0,
-        })
-    return linhas
+def _uso(db: Session, tenant_id: int) -> dict:
+    return {
+        "empresas": db.scalar(select(func.count(Empresa.id)).where(Empresa.tenant_id == tenant_id)) or 0,
+        "usuarios": db.scalar(select(func.count(Usuario.id)).where(Usuario.tenant_id == tenant_id)) or 0,
+        "notas": db.scalar(select(func.count(Documento.id)).where(Documento.tenant_id == tenant_id)) or 0,
+    }
 
 
-@router.get("/escritorios")
-def escritorios(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_superadmin)):
-    return render(request, "escritorios.html", db, linhas=_linhas_escritorios(db), link=None)
+def _pct(valor: int, limite: int) -> int:
+    return min(100, round(valor * 100 / limite)) if limite else 0
 
 
-@router.post("/escritorios", dependencies=[Depends(verificar_csrf)])
-def escritorio_criar(request: Request, nome: str = Form(""), dono_nome: str = Form(""),
-                     dono_email: str = Form(""), max_empresas: str = Form("0"),
-                     db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_superadmin)):
-    try:
-        t, dono = svc.criar_escritorio(db, nome, dono_nome, dono_email)
-    except svc.ErroUsuario as e:
-        db.rollback()
-        return voltar("/escritorios", str(e), "erro")
-    t.max_empresas = int(max_empresas) if max_empresas.isdigit() else 0
-    link = svc.gerar_link_senha(db, dono)
-    auditar(db, "escritorio.criado", usuario=usuario, ip=ip_cliente(request), alvo=f"escritorio:{t.id}")
+@router.get("/escritorio")
+def escritorio(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir("admin"))):
+    uso = _uso(db, usuario.tenant_id)
+    t = usuario.tenant
+    return render(request, "escritorio.html", db, t=t, uso=uso,
+                  pct_empresas=_pct(uso["empresas"], t.max_empresas or 0),
+                  pct_usuarios=_pct(uso["usuarios"], t.max_usuarios or 0),
+                  email_ok=svc.email_configurado())
+
+
+@router.post("/escritorio", dependencies=[Depends(verificar_csrf)])
+def escritorio_salvar(request: Request, nome: str = Form(""), email_avisos: str = Form(""),
+                      telefone: str = Form(""), db: Session = Depends(get_db),
+                      usuario: Usuario = Depends(exigir("admin"))):
+    t = usuario.tenant
+    nome = " ".join(nome.split())
+    if len(nome) < 2:
+        return voltar("/escritorio", "Informe o nome do escritório.", "erro")
+    email = svc.normalizar_email(email_avisos)
+    if email and ("@" not in email or "." not in email.split("@")[-1] or len(email) > 254):
+        return voltar("/escritorio", "E-mail de avisos inválido.", "erro")
+    t.nome, t.email_avisos, t.telefone = nome[:200], email or None, telefone.strip()[:30] or None
+    auditar(db, "escritorio.dados", usuario=usuario, ip=ip_cliente(request))
     db.commit()
-    if svc.enviar_link_senha(dono, link, convite=True):
-        return voltar("/escritorios", f"Escritório criado. Convite enviado para {dono.email}.")
-    return render(request, "escritorios.html", db, linhas=_linhas_escritorios(db), link=link, link_para=dono)
+    return voltar("/escritorio", "Alterações salvas.")
 
 
-@router.post("/escritorios/{tenant_id}", dependencies=[Depends(verificar_csrf)])
-def escritorio_editar(request: Request, tenant_id: int, ativo: str = Form(""), max_empresas: str = Form("0"),
-                      db: Session = Depends(get_db), usuario: Usuario = Depends(exigir_superadmin)):
-    t = db.get(Tenant, tenant_id)
-    if t is None:
-        raise HTTPException(404)
-    if t.id == usuario.tenant_id and not ativo:
-        return voltar("/escritorios", "Você não pode desativar o próprio escritório.", "erro")
-    t.ativo = bool(ativo)
-    t.max_empresas = int(max_empresas) if max_empresas.isdigit() else 0
-    auditar(db, "escritorio.editar", usuario=usuario, ip=ip_cliente(request), alvo=f"escritorio:{t.id}",
-            detalhes={"ativo": t.ativo, "max_empresas": t.max_empresas})
+@router.post("/escritorio/duas-etapas", dependencies=[Depends(verificar_csrf)])
+def escritorio_duas_etapas(request: Request, exigir_: str = Form("", alias="exigir"), db: Session = Depends(get_db),
+                           usuario: Usuario = Depends(exigir("dono"))):
+    usuario.tenant.exigir_2fa = bool(exigir_)
+    auditar(db, "escritorio.duas_etapas", usuario=usuario, ip=ip_cliente(request), detalhes={"exigir": bool(exigir_)})
     db.commit()
-    return voltar("/escritorios", "Escritório atualizado.")
+    return voltar("/escritorio", "Todos os usuários passam a entrar com verificação em duas etapas."
+                  if exigir_ else "A verificação em duas etapas voltou a ser opcional.")

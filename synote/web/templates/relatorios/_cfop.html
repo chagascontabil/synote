@@ -1,0 +1,25 @@
+{% from "relatorios/_macros.html" import vazio %}
+{% if dados.linhas %}
+{% set t = dados.total %}
+<div class="tabela-caixa">
+  <table>
+    <thead><tr><th>CFOP</th><th class="dir">Notas</th><th class="dir">Valor</th><th class="dir">ICMS</th><th class="dir">ICMS-ST</th><th class="dir">IPI</th></tr></thead>
+    <tbody>
+      {% for l in dados.linhas %}
+      <tr>
+        <td>{% if l.cfop %}<span class="principal-txt num">{{ l.cfop }}</span>{% else %}<span class="suave">Sem CFOP</span>{% endif %}</td>
+        <td class="dir num">{{ l.qtd|inteiro }}</td>
+        <td class="dir num">{{ l.valor|moeda }}</td>
+        <td class="dir num">{{ l.icms|moeda }}</td>
+        <td class="dir num">{{ l.st|moeda }}</td>
+        <td class="dir num">{{ l.ipi|moeda }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><td>Total</td><td class="dir num">{{ t.qtd|inteiro }}</td><td class="dir num">{{ t.valor|moeda }}</td><td class="dir num">{{ t.icms|moeda }}</td><td class="dir num">{{ t.st|moeda }}</td><td class="dir num">{{ t.ipi|moeda }}</td></tr></tfoot>
+  </table>
+</div>
+<p class="fraco espaco-cima">CFOP predominante de cada nota. NFS-e não entra.</p>
+{% else %}
+{{ vazio() }}
+{% endif %}

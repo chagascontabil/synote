@@ -1,11 +1,25 @@
 {% extends "raiz.html" %}
 {% block corpo %}
-<main class="porta">
-  <div class="porta-caixa">
-    <a class="marca" href="/">{% include "_marca.html" %}Synote</a>
-    {% include "_aviso.html" %}
-    <div class="cartao"><div class="corpo">{% block conteudo %}{% endblock %}</div></div>
-    <p class="rodape">{% block rodape %}{% endblock %}</p>
-  </div>
-</main>
+<div class="porta">
+  <aside class="porta-vitrine" aria-hidden="true">
+    <span class="marca">{% include "_marca.html" %}Synote</span>
+    <div>
+      <h2>Todas as notas do escritório, <em>capturadas sozinhas</em>.</h2>
+      <ul>
+        <li>{{ icone('captura') }} Entradas e saídas direto da SEFAZ</li>
+        <li>{{ icone('certificados') }} Certificados e manifestação sob controle</li>
+        <li>{{ icone('sped') }} Conferência com o SPED e envio ao Domínio</li>
+      </ul>
+    </div>
+    <p class="pe">Criado por Hesley</p>
+  </aside>
+  <main class="porta-lado">
+    <div class="porta-caixa">
+      <a class="marca" href="/">{% include "_marca.html" %}Synote</a>
+      {% include "_aviso.html" %}
+      <div class="cartao"><div class="corpo">{% block conteudo %}{% endblock %}</div></div>
+      <p class="rodape">{% block rodape %}{% endblock %}</p>
+    </div>
+  </main>
+</div>
 {% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titulo %}Administração{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Administração do Synote</h1>
+  <a class="btn primario" href="/admin/escritorios/novo">{{ icone('mais') }} Novo escritório</a>
+  <p class="sub">Cada escritório tem os próprios usuários, empresas, certificados e notas. Nenhum enxerga os dados de outro.</p>
+</div>
+
+<div class="numeros">
+  <div class="numero"><span class="chip">{{ icone('escritorios') }}</span><span>Escritórios ativos</span><b>{{ totais.escritorios|inteiro }}</b>{% if totais.suspensos %}<small>{{ totais.suspensos }} suspenso{{ 's' if totais.suspensos != 1 }}</small>{% endif %}</div>
+  <div class="numero"><span class="chip ciano">{{ icone('empresas') }}</span><span>Empresas monitoradas</span><b>{{ totais.empresas|inteiro }}</b></div>
+  <div class="numero"><span class="chip">{{ icone('usuarios') }}</span><span>Usuários</span><b>{{ totais.usuarios|inteiro }}</b></div>
+  <div class="numero"><span class="chip verde">{{ icone('notas') }}</span><span>Notas no cofre</span><b>{{ totais.notas|inteiro }}</b><small>{{ armazenado }} guardados</small></div>
+</div>
+
+<div class="grade-lado espaco">
+  <div>
+    <form class="filtros" method="get" action="/admin">
+      <div class="busca">{{ icone('busca') }}<input type="search" name="busca" value="{{ busca }}" placeholder="Nome, CNPJ ou e-mail" aria-label="Buscar escritório"></div>
+      <button type="submit" class="btn">Buscar</button>
+    </form>
+    {% if linhas %}
+    <div class="tabela-caixa">
+      <table>
+        <thead><tr><th>Escritório</th><th>Plano</th><th class="dir">Empresas</th><th class="dir col-opc">Usuários</th><th class="dir col-opc">Notas</th><th class="col-opc">Último acesso</th><th>Situação</th></tr></thead>
+        <tbody>
+          {% for l in linhas %}
+          <tr data-href="/admin/escritorios/{{ l.t.id }}">
+            <td><a class="principal-txt" href="/admin/escritorios/{{ l.t.id }}">{{ l.t.nome }}</a><span class="sec">{{ l.dono.email if l.dono else 'Sem e-mail principal' }}</span></td>
+            <td>{{ l.t.plano or '—' }}</td>
+            <td class="dir num">{{ l.empresas|inteiro }}{% if l.t.max_empresas %}<span class="suave"> / {{ l.t.max_empresas|inteiro }}</span>{% endif %}</td>
+            <td class="dir num col-opc">{{ l.usuarios|inteiro }}{% if l.t.max_usuarios %}<span class="suave"> / {{ l.t.max_usuarios|inteiro }}</span>{% endif %}</td>
+            <td class="dir num col-opc">{{ l.notas|inteiro }}</td>
+            <td class="num sem-quebra col-opc">{{ l.acesso|datahora if l.acesso else 'Nunca' }}</td>
+            <td><span class="selo ponto-vivo {{ 'ok' if l.t.ativo else 'erro' }}">{{ 'Ativo' if l.t.ativo else 'Suspenso' }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="cartao"><div class="vazio">{{ icone('escritorios') }}<p>Nenhum escritório encontrado.</p><a class="btn" href="/admin">Limpar busca</a></div></div>
+    {% endif %}
+  </div>
+
+  <section class="cartao">
+    <div class="cab"><h2>{{ icone('raio') }} Sistema</h2><span class="fraco">versão {{ sistema.versao }}</span></div>
+    <ul class="lista-simples">
+      <li><span class="txt">Ambiente</span><b>{{ sistema.ambiente }}</b></li>
+      <li><span class="txt">Banco de dados</span><b>{{ sistema.banco }}</b></li>
+      <li><span class="ponto {{ 'ok' if sistema.atrasadas == 0 else 'alerta' }}"></span><span class="txt">Captura<small>{% if sistema.ultima_consulta %}Última consulta: {{ sistema.ultima_consulta|datahora }}{% else %}Ainda sem consultas{% endif %}</small></span>{% if sistema.atrasadas %}<span class="selo alerta">{{ sistema.atrasadas }} atrasada{{ 's' if sistema.atrasadas != 1 }}</span>{% else %}<span class="selo ok">Em dia</span>{% endif %}</li>
+      <li><span class="txt">Consultas em 24 horas</span><b class="num">{{ sistema.consultas_24h|inteiro }}</b>{% if sistema.erros_24h %}<span class="selo erro">{{ sistema.erros_24h }} com erro</span>{% endif %}</li>
+      <li><span class="txt">Downloads na fila</span><b class="num">{{ sistema.downloads_fila|inteiro }}</b></li>
+      <li><span class="ponto {{ 'ok' if sistema.email else 'alerta' }}"></span><span class="txt">Envio de e-mails<small>{{ 'Convites e avisos saem por e-mail.' if sistema.email else 'Sem servidor de e-mail: os convites aparecem como link.' }}</small></span></li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

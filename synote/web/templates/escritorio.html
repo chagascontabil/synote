@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titulo %}Configurações{% endblock %}
+{% block conteudo %}
+<div class="topo"><h1>Configurações</h1></div>
+{% include "_abas_escritorio.html" %}
+
+<div class="grade-lado">
+  <div class="pilha">
+    <form method="post" action="/escritorio" class="cartao">
+      <div class="cab"><h2>Dados do escritório</h2></div>
+      <div class="corpo">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <div class="campo">
+          <label for="nome">Nome</label>
+          <input type="text" id="nome" name="nome" value="{{ t.nome }}" maxlength="200" required>
+        </div>
+        <div class="campos-2">
+          <div class="campo">
+            <label for="email_avisos">E-mail para avisos</label>
+            <input type="email" id="email_avisos" name="email_avisos" value="{{ t.email_avisos or '' }}" maxlength="254" autocomplete="off">
+            <p class="ajuda">{{ 'Recebe o resumo diário de certificados a vencer e falhas de captura.' if email_ok else 'O envio de e-mails ainda não foi configurado nesta instalação.' }}</p>
+          </div>
+          <div class="campo">
+            <label for="telefone">Telefone</label>
+            <input type="tel" id="telefone" name="telefone" value="{{ t.telefone or '' }}" maxlength="30">
+          </div>
+        </div>
+        <dl class="dados curto espaco-baixo">
+          <dt>CNPJ do escritório</dt>
+          <dd class="num">{% if t.documento %}{{ t.documento|doc }}{% else %}Não definido — <a href="/empresas">marque a empresa que é o escritório</a>{% endif %}</dd>
+        </dl>
+        <button type="submit" class="btn primario">Salvar</button>
+      </div>
+    </form>
+
+    <section class="cartao">
+      <div class="cab"><h2>{{ icone('cadeado') }} Segurança</h2></div>
+      <ul class="lista-simples">
+        <li>
+          <span class="txt">Verificação em duas etapas para todos<small>{{ 'Todos os usuários entram com senha e código do aplicativo autenticador.' if t.exigir_2fa else 'Hoje cada usuário escolhe se ativa.' }}</small></span>
+          <span class="selo {{ 'ok' if t.exigir_2fa else '' }}">{{ 'Obrigatória' if t.exigir_2fa else 'Opcional' }}</span>
+          {% if usuario.papel == 'dono' %}
+          <form method="post" action="/escritorio/duas-etapas">
+            <input type="hidden" name="_csrf" value="{{ csrf }}">
+            <button type="submit" class="btn" name="exigir" value="{{ '' if t.exigir_2fa else '1' }}">{{ 'Tornar opcional' if t.exigir_2fa else 'Exigir de todos' }}</button>
+          </form>
+          {% endif %}
+        </li>
+        <li><span class="txt">Minha senha e meus acessos</span><a class="btn" href="/conta">Abrir minha conta</a></li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="cartao">
+    <div class="cab"><h2>Plano e uso</h2><span class="selo marca-s">{{ t.plano or 'padrao' }}</span></div>
+    <div class="corpo pilha">
+      <div class="medidor">
+        <div class="topo-m"><span>Empresas</span><b class="num">{{ uso.empresas|inteiro }}{% if t.max_empresas %} de {{ t.max_empresas|inteiro }}{% endif %}</b></div>
+        {% if t.max_empresas %}<svg class="barra-h" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="trilho" width="100" height="8" rx="4"/><rect class="valor{{ ' rubro' if pct_empresas >= 95 else (' ambar' if pct_empresas >= 80 else '') }}" width="{{ pct_empresas }}" height="8" rx="4"/></svg>{% endif %}
+      </div>
+      <div class="medidor">
+        <div class="topo-m"><span>Usuários</span><b class="num">{{ uso.usuarios|inteiro }}{% if t.max_usuarios %} de {{ t.max_usuarios|inteiro }}{% endif %}</b></div>
+        {% if t.max_usuarios %}<svg class="barra-h" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="trilho" width="100" height="8" rx="4"/><rect class="valor{{ ' rubro' if pct_usuarios >= 95 else (' ambar' if pct_usuarios >= 80 else '') }}" width="{{ pct_usuarios }}" height="8" rx="4"/></svg>{% endif %}
+      </div>
+      <div class="medidor">
+        <div class="topo-m"><span>Notas no cofre</span><b class="num">{{ uso.notas|inteiro }}</b></div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

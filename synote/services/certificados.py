@@ -8,12 +8,12 @@ import subprocess
 import sys
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..db import agora, aware
 from ..fiscal.certificado import CertificadoA1, ErroCertificado
-from ..models import Certificado, Empresa, Usuario
+from ..models import Certificado, ControleNSU, Empresa, Usuario
 from ..security.crypto import cifrar, cifrar_texto, decifrar, decifrar_texto
 from .registro import alertar, auditar, resolver_alerta
 
@@ -83,6 +83,9 @@ def salvar(db: Session, tenant_id: int, pfx: bytes, senha: str, usuario: Usuario
         if atual is None or not atual.ativo or aware(atual.valido_ate) <= aware(cert.valido_ate):
             emp.certificado_id = cert.id
             resolver_alerta(db, tenant_id, f"cert-ausente:{emp.id}")
+            # a captura que parou por falta de certificado volta a rodar no próximo ciclo
+            db.execute(update(ControleNSU).where(ControleNSU.empresa_id == emp.id, ControleNSU.ultimo_cstat == "cert")
+                       .values(proxima_consulta_em=agora(), ultimo_cstat=None, ultimo_motivo=None))
     resolver_alerta(db, tenant_id, f"cert-vence:{cert.documento}")
     auditar(db, "certificado.salvar", usuario=usuario, tenant_id=tenant_id, ip=ip,
             alvo=f"certificado:{cert.id}", detalhes={"titular": cert.titular, "documento": cert.documento,

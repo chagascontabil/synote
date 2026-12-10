@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titulo %}Downloads{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Arquivos</h1>
+  {% if em_andamento %}<a class="btn" href="/downloads{{ '?pagina=' ~ pagina if pagina > 1 }}">{{ icone('atualizar') }} Atualizar</a>{% endif %}
+</div>
+{% include "arquivos/_abas.html" %}
+
+{% if linhas %}
+<div class="tabela-caixa">
+  <table>
+    <thead>
+      <tr>
+        <th>Download</th>
+        {% if mostra_quem %}<th class="col-opc">Pedido por</th>{% endif %}
+        <th>Situação</th>
+        <th class="dir">Tamanho</th>
+        <th>Pedido em</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for l in linhas %}
+      <tr>
+        <td>
+          <span class="principal-txt">{{ l.rotulo }}</span>
+          <span class="sec">{{ l.resumo }}</span>
+        </td>
+        {% if mostra_quem %}<td class="col-opc">{{ l.quem }}</td>{% endif %}
+        <td>
+          <span class="selo {{ l.selo }}">{{ l.situacao_rotulo }}</span>
+          {% if l.expira_em %}<span class="sec">disponível até {{ l.expira_em|data }}</span>{% endif %}
+          {% if l.observacao %}<span class="sec obs-download">{{ l.observacao }}</span>{% endif %}
+        </td>
+        <td class="dir num sem-quebra">{{ l.tamanho }}</td>
+        <td class="num sem-quebra">{{ l.criado_em|datahora }}</td>
+        <td class="acoes">
+          <form method="post" action="/downloads/{{ l.id }}/excluir" class="linha sem-quebra-flex">
+            <input type="hidden" name="_csrf" value="{{ csrf }}">
+            {% if l.situacao == 'pronto' %}<a class="btn pequeno primario" href="/downloads/{{ l.id }}/arquivo">{{ icone('baixar') }} Baixar</a>{% endif %}
+            <button type="submit" class="btn liso so-icone" title="Remover da lista" aria-label="Remover da lista" data-confirmar="Remover este download?" data-detalhe="{{ 'O arquivo gerado também é apagado.' if l.situacao == 'pronto' else 'O registro sai do histórico.' }}" data-ok="Remover" data-perigo>{{ icone('lixeira') }}</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if total > por_pagina %}
+<div class="paginacao">
+  <span class="num">{{ ((pagina - 1) * por_pagina + 1)|inteiro }}–{{ ([pagina * por_pagina, total]|min)|inteiro }} de {{ total|inteiro }}</span>
+  {% if pagina > 1 %}
+  <a class="btn so-icone" href="/downloads?pagina={{ pagina - 1 }}" title="Página anterior" aria-label="Página anterior">{{ icone('esq') }}</a>
+  {% else %}
+  <button type="button" class="btn so-icone" disabled aria-label="Página anterior">{{ icone('esq') }}</button>
+  {% endif %}
+  {% if pagina < paginas %}
+  <a class="btn so-icone" href="/downloads?pagina={{ pagina + 1 }}" title="Próxima página" aria-label="Próxima página">{{ icone('dir') }}</a>
+  {% else %}
+  <button type="button" class="btn so-icone" disabled aria-label="Próxima página">{{ icone('dir') }}</button>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="cartao">
+  <div class="vazio">
+    {{ icone('arquivos') }}
+    <p>Nenhum download ainda. Os arquivos baixados na tela de notas aparecem aqui.</p>
+    <a class="btn" href="/notas">Ir para as notas</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

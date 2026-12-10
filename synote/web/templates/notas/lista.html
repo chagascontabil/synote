@@ -44,6 +44,13 @@
     <option value="desconhecida"{{ ' selected' if f.manifestacao == 'desconhecida' }}>Desconhecida</option>
     <option value="nao_realizada"{{ ' selected' if f.manifestacao == 'nao_realizada' }}>Não realizada</option>
   </select>
+  {% if pode(usuario, 'leitor') %}
+  <select name="conferida" aria-label="Conferência">
+    <option value="">Conferência</option>
+    <option value="sim"{{ ' selected' if f.conferida == 'sim' }}>Conferidas</option>
+    <option value="nao"{{ ' selected' if f.conferida == 'nao' }}>A conferir</option>
+  </select>
+  {% endif %}
   <input type="date" name="de" value="{{ f.de.isoformat() if f.de else '' }}" aria-label="Emitidas a partir de">
   <span class="ate">até</span>
   <input type="date" name="ate" value="{{ f.ate.isoformat() if f.ate else '' }}" aria-label="Emitidas até">
@@ -96,6 +103,7 @@
             <span class="selo {{ SELO_SITUACAO.get(d.situacao, '') }}">{{ SITUACOES.get(d.situacao, d.situacao) }}</span>
             {% if not d.completo %}<span class="selo alerta">Sem XML</span>{% endif %}
             {% if d.manifestacao %}<span class="selo marca-s">{{ MANIFESTACOES.get(d.manifestacao, d.manifestacao) }}</span>{% endif %}
+            {% if d.conferido_em and pode(usuario, 'leitor') %}<span class="selo ok">Conferida</span>{% endif %}
           </td>
           <td class="acoes">
             {% if d.completo %}
@@ -124,17 +132,26 @@
       </div>
     </div>
     {% if pode(usuario, 'operador') %}
+    <button type="submit" class="btn liso" name="acao" value="conferir">{{ icone('ok') }} Marcar como conferida</button>
     <div class="menu">
       <button type="button" class="btn liso" data-menu aria-haspopup="true">{{ icone('manifestacao') }} Manifestar {{ icone('baixo') }}</button>
       <div class="menu-lista">
         <button type="submit" name="acao" value="manifestar:ciencia">Ciência da operação</button>
+        {% if pode(usuario, 'gerente') %}
         <button type="submit" name="acao" value="manifestar:confirmada" data-confirmar="Confirmar a operação das notas selecionadas?" data-detalhe="A confirmação é registrada na SEFAZ." data-ok="Confirmar operação">Confirmar operação</button>
         <button type="submit" name="acao" value="manifestar:desconhecida" data-confirmar="Desconhecer a operação das notas selecionadas?" data-detalhe="Use quando a empresa não reconhece a compra. O registro vai para a SEFAZ." data-ok="Desconhecer operação" data-perigo>Desconhecer operação</button>
         <button type="button" data-justificar>Operação não realizada</button>
+        {% endif %}
       </div>
     </div>
     <button type="submit" class="btn liso" name="acao" value="verificar">{{ icone('atualizar') }} Conferir na SEFAZ</button>
     {% if dominio_ativo %}<button type="submit" class="btn liso" name="acao" value="dominio">{{ icone('integracoes') }} Enviar ao Domínio</button>{% endif %}
+    <div class="menu">
+      <button type="button" class="btn liso" data-menu aria-haspopup="true" title="Mais ações">Mais {{ icone('baixo') }}</button>
+      <div class="menu-lista">
+        <button type="submit" name="acao" value="desconferir">Desmarcar conferência</button>
+      </div>
+    </div>
     <button type="submit" name="acao" value="manifestar:nao_realizada" class="oculto" tabindex="-1" data-nao-realizada aria-hidden="true"></button>
     {% endif %}
     <span class="sep"></span>

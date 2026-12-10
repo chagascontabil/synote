@@ -1,0 +1,5 @@
+<nav class="abas" aria-label="Arquivos">
+  <a href="/downloads"{% if caminho.startswith('/downloads') %} class="ativo" aria-current="page"{% endif %}>{{ icone('baixar') }} Downloads</a>
+  {% if pode(usuario, 'leitor') %}<a href="/importacoes"{% if caminho.startswith('/importacoes') %} class="ativo" aria-current="page"{% endif %}>{{ icone('enviar') }} Importações</a>{% endif %}
+  {% if pode(usuario, 'gerente') %}<a href="/links"{% if caminho.startswith('/links') %} class="ativo" aria-current="page"{% endif %}>{{ icone('link') }} Links</a>{% endif %}
+</nav>

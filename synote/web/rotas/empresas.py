@@ -44,8 +44,33 @@ def listar(request: Request, busca: str = "", db: Session = Depends(get_db),
 
 
 @router.get("/empresas/nova")
-def nova_form(request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(exigir("operador"))):
-    return render(request, "empresas/form.html", db, empresa=None, ufs=UFS, dados={})
+def nova_form(request: Request, cnpj: str = "", db: Session = Depends(get_db),
+              usuario: Usuario = Depends(exigir("gerente"))):
+    """Formulário de cadastro. Com ``?cnpj=``, já vem preenchido com o cadastro público do CNPJ."""
+    dados: dict = {}
+    erro = None
+    if cnpj.strip():
+        from ...fiscal.chave import validar_cnpj
+        from ...services import cnpj as consulta_cnpj
+        from .parceiros import limite_consulta
+
+        doc = limpar_documento(cnpj)[:20]
+        dados["documento"] = doc
+        if len(doc) != 14 or not validar_cnpj(doc):
+            erro = "Informe um CNPJ válido para buscar os dados."
+        else:
+            cadastro = None
+            if limite_consulta.permitir(f"u{usuario.id}"):
+                cadastro = consulta_cnpj.consultar(db, doc)
+                db.commit()
+            else:
+                cadastro = consulta_cnpj.guardado(db, doc)
+            if cadastro is None:
+                erro = "Não foi possível buscar os dados agora. Preencha os campos abaixo."
+            else:
+                dados.update(razao_social=cadastro.razao_social or "", fantasia=cadastro.fantasia or "",
+                             uf=cadastro.uf if cadastro.uf in UF_CODIGO else "")
+    return render(request, "empresas/form.html", db, empresa=None, ufs=UFS, dados=dados, erro=erro)
 
 
 def _validar(dados: dict) -> str | None:
@@ -67,7 +92,7 @@ def _dados_form(documento, razao_social, fantasia, uf, ie, im, codigo_erp) -> di
 @router.post("/empresas/nova", dependencies=[Depends(verificar_csrf)])
 def nova(request: Request, documento: str = Form(""), razao_social: str = Form(""), fantasia: str = Form(""),
          uf: str = Form(""), ie: str = Form(""), im: str = Form(""), codigo_erp: str = Form(""),
-         db: Session = Depends(get_db), usuario: Usuario = Depends(exigir("operador"))):
+         db: Session = Depends(get_db), usuario: Usuario = Depends(exigir("gerente"))):
     dados = _dados_form(documento, razao_social, fantasia, uf, ie, im, codigo_erp)
     erro = _validar(dados)
     if not erro and not _limite_empresas(db, usuario):
@@ -110,7 +135,7 @@ def detalhe(request: Request, empresa_id: int, db: Session = Depends(get_db),
 
 @router.get("/empresas/{empresa_id}/editar")
 def editar_form(request: Request, empresa_id: int, db: Session = Depends(get_db),
-                usuario: Usuario = Depends(exigir("operador"))):
+                usuario: Usuario = Depends(exigir("gerente"))):
     emp = obter_empresa(db, usuario, empresa_id)
     return render(request, "empresas/form.html", db, empresa=emp, ufs=UFS, eh_escritorio=_eh_escritorio(db, emp), dados={
         "documento": emp.documento, "razao_social": emp.razao_social, "fantasia": emp.fantasia or "",
@@ -123,7 +148,7 @@ def editar(request: Request, empresa_id: int, razao_social: str = Form(""), fant
            capt_nfe: str = Form(""), capt_cte: str = Form(""), capt_nfse: str = Form(""),
            capt_saida: str = Form(""), ciencia: str = Form(""), ativo: str = Form(""),
            escritorio: str = Form(""),
-           db: Session = Depends(get_db), usuario: Usuario = Depends(exigir("operador"))):
+           db: Session = Depends(get_db), usuario: Usuario = Depends(exigir("gerente"))):
     emp = obter_empresa(db, usuario, empresa_id)
     dados = _dados_form(emp.documento, razao_social, fantasia, uf, ie, im, codigo_erp)
     erro = _validar(dados)
@@ -185,7 +210,7 @@ def buscar_agora(request: Request, empresa_id: int, db: Session = Depends(get_db
 @router.post("/empresas/{empresa_id}/saidas", dependencies=[Depends(verificar_csrf)])
 def configurar_saida(request: Request, empresa_id: int, chave: str = Form(""),
                            arquivo: UploadFile | None = File(default=None), db: Session = Depends(get_db),
-                           usuario: Usuario = Depends(exigir("operador"))):
+                           usuario: Usuario = Depends(exigir("gerente"))):
     emp = obter_empresa(db, usuario, empresa_id)
     xml = arquivo.file.read(5 * 1024 * 1024) if arquivo is not None and arquivo.filename else b""
     chave = "".join(c for c in chave if c.isalnum()).upper()
@@ -205,7 +230,7 @@ def configurar_saida(request: Request, empresa_id: int, chave: str = Form(""),
 
 @router.post("/empresas/{empresa_id}/saidas/{serie_id}/remover", dependencies=[Depends(verificar_csrf)])
 def remover_serie(empresa_id: int, serie_id: int, db: Session = Depends(get_db),
-                  usuario: Usuario = Depends(exigir("operador"))):
+                  usuario: Usuario = Depends(exigir("gerente"))):
     emp = obter_empresa(db, usuario, empresa_id)
     serie = db.get(SerieSaida, serie_id)
     if serie is None or serie.empresa_id != emp.id:
@@ -233,7 +258,7 @@ def certs(request: Request, db: Session = Depends(get_db), usuario: Usuario = De
 @router.post("/certificados", dependencies=[Depends(verificar_csrf)])
 def cert_enviar(request: Request, arquivo: UploadFile = File(...), senha: str = Form(""),
                       uf: str = Form(""), db: Session = Depends(get_db),
-                      usuario: Usuario = Depends(exigir("operador"))):
+                      usuario: Usuario = Depends(exigir("gerente"))):
     pfx = arquivo.file.read(certificados.TAMANHO_MAX_PFX + 1)
     try:
         cert = certificados.salvar(db, usuario.tenant_id, pfx, senha, usuario, ip_cliente(request))

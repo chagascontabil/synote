@@ -3,7 +3,10 @@
 {% block largura %} medio{% endblock %}
 {% block conteudo %}
 <a class="voltar" href="/notas">{{ icone('esq') }} Notas</a>
-<div class="topo"><h1>Enviar XML</h1></div>
+<div class="topo">
+  <h1>Enviar XML</h1>
+  <a class="btn liso" href="/importacoes">{{ icone('relogio') }} Ver histórico de importações</a>
+</div>
 
 {% if resultado is defined and resultado is not none %}
 <div class="aviso{{ ' alerta' if not resultado.total else '' }}" role="status">

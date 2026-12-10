@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block titulo %}Fornecedores e clientes{% endblock %}
+{% block conteudo %}
+{% set clientes = f.tipo == 'cliente' %}
+<div class="topo">
+  <h1>Fornecedores e clientes</h1>
+  {% if total %}<a class="btn" href="/parceiros/excel?{{ consulta }}">{{ icone('planilha') }} Excel</a>{% endif %}
+</div>
+
+<nav class="abas" aria-label="Fornecedores ou clientes">
+  <a{% if not clientes %} class="ativo" aria-current="page"{% endif %} href="/parceiros?{{ aba_fornecedores }}">{{ icone('entrada') }} Fornecedores</a>
+  <a{% if clientes %} class="ativo" aria-current="page"{% endif %} href="/parceiros?{{ aba_clientes }}">{{ icone('saida') }} Clientes</a>
+</nav>
+
+<form class="filtros" method="get" action="/parceiros" data-auto>
+  <input type="hidden" name="tipo" value="{{ f.tipo }}">
+  {% if f.ordem != 'valor' %}<input type="hidden" name="ordem" value="{{ f.ordem }}">{% endif %}
+  <div class="busca">
+    {{ icone('busca') }}
+    <input type="search" name="busca" value="{{ f.busca }}" placeholder="Nome, CNPJ ou CPF" aria-label="Buscar {{ 'clientes' if clientes else 'fornecedores' }}">
+  </div>
+  <select name="empresa" aria-label="Empresa">
+    <option value="">Todas as empresas</option>
+    {% for e in empresas %}<option value="{{ e.id }}"{{ ' selected' if f.empresa_id == e.id }}>{{ e.nome }}</option>{% endfor %}
+  </select>
+  <input type="date" name="de" value="{{ f.de.isoformat() if f.de else '' }}" aria-label="Notas emitidas a partir de">
+  <span class="ate">até</span>
+  <input type="date" name="ate" value="{{ f.ate.isoformat() if f.ate else '' }}" aria-label="Notas emitidas até">
+  <button type="submit" class="btn">Filtrar</button>
+</form>
+
+<div class="resumo-lista">
+  <span><b class="num">{{ total|inteiro }}</b> {{ ('cliente' if total == 1 else 'clientes') if clientes else ('fornecedor' if total == 1 else 'fornecedores') }}{% if total %} · <b class="num">{{ notas|inteiro }}</b> {{ 'nota' if notas == 1 else 'notas' }} · <b class="num">R$ {{ soma|moeda }}</b>{% endif %}</span>
+  {% if tem_filtro %}<a href="/parceiros?tipo={{ f.tipo }}">Limpar filtros</a>{% endif %}
+</div>
+
+{% if linhas %}
+{% macro coluna(ordem, rotulo, classe='') -%}
+<th class="ordem{{ ' ativa' if f.ordem == ordem }}{{ ' ' ~ classe if classe }}"{% if f.ordem == ordem %} aria-sort="{{ 'ascending' if ordem == 'nome' else 'descending' }}"{% endif %}><a href="/parceiros?{{ ordens[ordem] }}" title="Ordenar por {{ rotulo|lower }}">{{ rotulo }}{% if f.ordem == ordem %}{{ icone('baixo') }}{% endif %}</a></th>
+{%- endmacro %}
+<div class="tabela-caixa">
+  <table>
+    <thead>
+      <tr>
+        {{ coluna('nome', 'Cliente' if clientes else 'Fornecedor') }}
+        <th>UF</th>
+        {{ coluna('notas', 'Notas', 'dir') }}
+        {{ coluna('valor', 'Valor total', 'dir') }}
+        {{ coluna('ultima', 'Última nota') }}
+        <th>Cadastro</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in linhas %}
+      {% set sit = situacoes.get(p.doc) %}
+      <tr data-href="/parceiros/{{ p.doc|urlencode }}?tipo={{ f.tipo }}">
+        <td>
+          <a class="principal-txt" href="/parceiros/{{ p.doc|urlencode }}?tipo={{ f.tipo }}">{{ p.nome or '—' }}</a>
+          <span class="sec num">{{ p.doc|doc }}</span>
+        </td>
+        <td>{{ p.uf or '—' }}</td>
+        <td class="dir num">{{ p.notas|inteiro }}</td>
+        <td class="dir num sem-quebra">{{ p.valor|moeda }}</td>
+        <td class="num sem-quebra">{{ p.ultima|data }}</td>
+        <td>{% if sit %}<span class="selo {{ 'ok' if sit == 'ATIVA' else 'erro' }}">{{ sit|capitalize }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if total > por_pagina %}
+<div class="paginacao">
+  <span class="num">{{ ((pagina - 1) * por_pagina + 1)|inteiro }}–{{ ([pagina * por_pagina, total]|min)|inteiro }} de {{ total|inteiro }}</span>
+  {% if pagina > 1 %}
+  <a class="btn so-icone" href="/parceiros?{{ consulta }}&amp;pagina={{ pagina - 1 }}" title="Página anterior" aria-label="Página anterior">{{ icone('esq') }}</a>
+  {% else %}
+  <button type="button" class="btn so-icone" disabled aria-label="Página anterior">{{ icone('esq') }}</button>
+  {% endif %}
+  {% if pagina < paginas %}
+  <a class="btn so-icone" href="/parceiros?{{ consulta }}&amp;pagina={{ pagina + 1 }}" title="Próxima página" aria-label="Próxima página">{{ icone('dir') }}</a>
+  {% else %}
+  <button type="button" class="btn so-icone" disabled aria-label="Próxima página">{{ icone('dir') }}</button>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="cartao">
+  <div class="vazio">
+    {{ icone('parceiros') }}
+    {% if tem_filtro %}
+    <p>Nenhum {{ 'cliente' if clientes else 'fornecedor' }} com esses filtros.</p>
+    <a class="btn" href="/parceiros?tipo={{ f.tipo }}">Limpar filtros</a>
+    {% else %}
+    <p>Nenhuma nota de {{ 'saída' if clientes else 'entrada' }} nos últimos 12 meses.</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

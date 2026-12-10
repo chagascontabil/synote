@@ -324,8 +324,8 @@ SITUACAO_ROTULO = {"autorizada": "Autorizada", "cancelada": "Cancelada", "denega
                    "inutilizada": "Inutilizada", "desconhecida": "Não verificada"}
 MANIFESTACAO_ROTULO = {"": "Sem manifestação", "ciencia": "Ciência", "confirmada": "Confirmada",
                        "desconhecida": "Desconhecida", "nao_realizada": "Não realizada"}
-PAPEL_ROTULO = {"dono": "Principal", "admin": "Administrador", "operador": "Operador",
-                "leitor": "Somente leitura", "cliente": "Cliente"}
+PAPEL_ROTULO = {"dono": "Principal", "admin": "Administrador", "gerente": "Gerente", "operador": "Equipe",
+                "leitor": "Consulta", "cliente": "Cliente"}
 SELO_SITUACAO = {"autorizada": "ok", "cancelada": "erro", "denegada": "erro", "inutilizada": "alerta"}
 SELO_CERTIFICADO = {"ok": "ok", "vencendo": "alerta", "vencido": "erro", "ausente": ""}
 

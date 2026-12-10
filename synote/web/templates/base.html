@@ -1,48 +1,110 @@
 {% extends "raiz.html" %}
 {% block corpo %}
 {% set manifestando = caminho == '/notas' and request.query_params.get('manifestacao') == 'pendente' %}
+{% macro item(href, icone_, rotulo, ativo, conta=0) -%}
+<a href="{{ href }}"{% if ativo %} class="ativo" aria-current="page"{% endif %} title="{{ rotulo }}">{{ icone(icone_) }}<span class="txt">{{ rotulo }}</span>{% if conta %}<span class="conta">{{ conta }}</span>{% endif %}</a>
+{%- endmacro %}
 <div class="app">
-  <aside class="lateral">
-    <a class="marca" href="/">{% include "_marca.html" %}Synote</a>
+  <aside class="lateral" id="lateral">
+    <div class="lateral-topo">
+      <a class="marca" href="/">{% include "_marca.html" %}<span class="txt">Synote</span></a>
+      <button type="button" class="recolher" data-recolher title="Recolher ou expandir o menu" aria-label="Recolher ou expandir o menu">{{ icone('esq') }}</button>
+    </div>
     <nav class="nav" aria-label="Menu principal">
-      <a href="/"{% if caminho == '/' %} class="ativo" aria-current="page"{% endif %}>{{ icone('inicio') }}<span class="txt">Início</span>{% if alertas_abertos %}<span class="conta" title="Avisos em aberto">{{ alertas_abertos }}</span>{% endif %}</a>
-      <a href="/notas"{% if caminho.startswith('/notas') and not manifestando %} class="ativo" aria-current="page"{% endif %}>{{ icone('notas') }}<span class="txt">Notas</span></a>
-      <a href="/notas?manifestacao=pendente"{% if manifestando %} class="ativo" aria-current="page"{% endif %}>{{ icone('manifestacao') }}<span class="txt">Manifestação</span></a>
-      <a href="/empresas"{% if caminho.startswith('/empresas') %} class="ativo" aria-current="page"{% endif %}>{{ icone('empresas') }}<span class="txt">Empresas</span></a>
+      {{ item('/', 'inicio', 'Início', caminho == '/') }}
+
+      <div class="nav-rotulo">Documentos</div>
+      {{ item('/notas', 'notas', 'Notas', caminho.startswith('/notas') and not manifestando) }}
+      {% if pode(usuario, 'leitor') %}
+      {{ item('/notas?manifestacao=pendente', 'manifestacao', 'Manifestação', manifestando) }}
+      {{ item('/capturas', 'captura', 'Captura', caminho.startswith('/capturas')) }}
+      {% endif %}
+      {{ item('/downloads', 'arquivos', 'Arquivos', caminho.startswith(('/downloads', '/importacoes', '/links'))) }}
+
+      <div class="nav-rotulo">Conferência</div>
+      {% if pode(usuario, 'leitor') %}
+      {{ item('/fechamento', 'fechamento', 'Fechamento mensal', caminho.startswith('/fechamento')) }}
+      {% endif %}
+      {{ item('/relatorios', 'relatorios', 'Relatórios', caminho.startswith('/relatorios')) }}
+      {{ item('/sped', 'sped', 'Compara SPED', caminho.startswith('/sped')) }}
+
+      <div class="nav-rotulo">Cadastros</div>
+      {{ item('/empresas', 'empresas', 'Empresas', caminho.startswith('/empresas')) }}
       {% if pode(usuario, 'operador') %}
-      <a href="/certificados"{% if caminho.startswith('/certificados') %} class="ativo" aria-current="page"{% endif %}>{{ icone('certificados') }}<span class="txt">Certificados</span></a>
+      {{ item('/certificados', 'certificados', 'Certificados', caminho.startswith('/certificados')) }}
       {% endif %}
-      <a href="/sped"{% if caminho.startswith('/sped') %} class="ativo" aria-current="page"{% endif %}>{{ icone('sped') }}<span class="txt">Compara SPED</span></a>
-      {% if pode(usuario, 'admin') %}
+      {% if pode(usuario, 'leitor') %}
+      {{ item('/parceiros', 'parceiros', 'Fornecedores e clientes', caminho.startswith('/parceiros')) }}
+      {% endif %}
+
+      {% if pode(usuario, 'gerente') %}
       <div class="nav-rotulo">Escritório</div>
-      <a href="/integracoes"{% if caminho.startswith('/integracoes') %} class="ativo" aria-current="page"{% endif %}>{{ icone('integracoes') }}<span class="txt">Integrações</span></a>
-      <a href="/usuarios"{% if caminho.startswith('/usuarios') %} class="ativo" aria-current="page"{% endif %}>{{ icone('usuarios') }}<span class="txt">Usuários</span></a>
-      <a href="/atividade"{% if caminho.startswith('/atividade') %} class="ativo" aria-current="page"{% endif %}>{{ icone('atividade') }}<span class="txt">Atividade</span></a>
+      {{ item('/usuarios', 'usuarios', 'Usuários', caminho.startswith('/usuarios')) }}
+      {% if pode(usuario, 'admin') %}
+      {{ item('/integracoes', 'integracoes', 'Integrações', caminho.startswith('/integracoes')) }}
       {% endif %}
+      {{ item('/atividade', 'atividade', 'Atividade', caminho.startswith('/atividade')) }}
+      {% if pode(usuario, 'admin') %}
+      {{ item('/escritorio', 'config', 'Configurações', caminho.startswith('/escritorio')) }}
+      {% endif %}
+      {% endif %}
+
       {% if usuario.superadmin %}
-      <a href="/escritorios"{% if caminho.startswith('/escritorios') %} class="ativo" aria-current="page"{% endif %}>{{ icone('escritorios') }}<span class="txt">Escritórios</span></a>
+      <div class="nav-rotulo">Synote</div>
+      {{ item('/admin', 'admin', 'Administração', caminho.startswith('/admin')) }}
       {% endif %}
     </nav>
     <div class="lateral-fim">
-      <a class="eu" href="/conta" title="Minha conta">
-        <span class="avatar">{{ usuario.nome[:1]|upper }}</span>
-        <span class="quem"><b>{{ usuario.nome }}</b><span>{{ usuario.tenant.nome }}</span></span>
+      <a class="escritorio-chip" href="{{ '/escritorio' if pode(usuario, 'admin') else '/conta' }}" title="{{ usuario.tenant.nome }}">
+        {{ icone('escritorios') }}
+        <span class="quem"><b>{{ usuario.tenant.nome }}</b><span>{{ PAPEIS.get(usuario.papel, usuario.papel) }}</span></span>
       </a>
-      <div class="lateral-acoes">
-        <button type="button" class="btn liso so-icone" data-tema title="Tema claro ou escuro" aria-label="Alternar tema claro ou escuro">{{ icone('tema') }}</button>
-        <form method="post" action="/sair" class="empurra">
-          <input type="hidden" name="_csrf" value="{{ csrf }}">
-          <button type="submit" class="btn liso">{{ icone('sair') }}<span class="txt">Sair</span></button>
-        </form>
-      </div>
     </div>
   </aside>
-  <main class="principal">
-    <div class="conteudo{% block largura %}{% endblock %}">
+
+  <div class="principal">
+    <header class="barra">
+      <button type="button" class="btn liso so-icone so-movel" data-gaveta title="Menu" aria-label="Abrir o menu">{{ icone('menu') }}</button>
+      <form class="busca-global" method="get" action="/notas" role="search">
+        {{ icone('busca') }}
+        <input type="search" name="busca" placeholder="Buscar nota, chave, CNPJ ou nome" aria-label="Buscar em todas as notas">
+      </form>
+      <div class="barra-acoes">
+        {% if pode(usuario, 'operador') %}
+        <a class="btn primario" href="/notas/enviar">{{ icone('enviar') }}<span class="txt">Enviar XML</span></a>
+        {% endif %}
+        <a class="btn liso so-icone sino" href="/avisos" title="Avisos" aria-label="Avisos{% if alertas_abertos %} ({{ alertas_abertos }} em aberto){% endif %}">{{ icone('sino') }}{% if alertas_abertos %}<span class="pino">{{ alertas_abertos if alertas_abertos < 100 else '99+' }}</span>{% endif %}</a>
+        <button type="button" class="btn liso so-icone" data-tema title="Tema claro ou escuro" aria-label="Alternar tema claro ou escuro">{{ icone('tema') }}</button>
+        <div class="menu menu-usuario">
+          <button type="button" class="eu" data-menu aria-haspopup="true" aria-label="Menu da conta">
+            <span class="avatar">{{ usuario.nome[:1]|upper }}</span>
+            <span class="quem"><b>{{ usuario.nome }}</b><span>{{ PAPEIS.get(usuario.papel, usuario.papel) }}</span></span>
+            {{ icone('baixo') }}
+          </button>
+          <div class="menu-lista abaixo">
+            <div class="menu-cab">
+              <span class="avatar">{{ usuario.nome[:1]|upper }}</span>
+              <span class="quem"><b>{{ usuario.nome }}</b><span>{{ usuario.email }}</span></span>
+            </div>
+            <a href="/conta">{{ icone('usuario') }} Minha conta</a>
+            <a href="/conta/seguranca">{{ icone('cadeado') }} Segurança</a>
+            {% if pode(usuario, 'admin') %}<a href="/escritorio">{{ icone('config') }} Configurações do escritório</a>{% endif %}
+            {% if pode(usuario, 'gerente') %}<a href="/usuarios">{{ icone('usuarios') }} Usuários e perfis</a>{% endif %}
+            {% if usuario.superadmin %}<a href="/admin">{{ icone('admin') }} Administração do Synote</a>{% endif %}
+            <div class="menu-sep"></div>
+            <form method="post" action="/sair">
+              <input type="hidden" name="_csrf" value="{{ csrf }}">
+              <button type="submit" class="perigo">{{ icone('sair') }} Sair</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main class="conteudo{% block largura %}{% endblock %}">
       {% if simulado %}<div class="faixa">Modo demonstração: as consultas à SEFAZ são simuladas.</div>{% endif %}
       {% include "_aviso.html" %}
       {% block conteudo %}{% endblock %}
-    </div>
-  </main>
+    </main>
+  </div>
 </div>
 {% endblock %}

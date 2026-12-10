@@ -3,7 +3,7 @@
 {% block conteudo %}
 <div class="topo">
   <h1>Empresas</h1>
-  {% if pode(usuario, 'operador') %}<a class="btn primario" href="/empresas/nova">{{ icone('mais') }} Adicionar empresa</a>{% endif %}
+  {% if pode(usuario, 'gerente') %}<a class="btn primario" href="/empresas/nova">{{ icone('mais') }} Adicionar empresa</a>{% endif %}
 </div>
 
 {% if linhas or busca %}
@@ -47,7 +47,7 @@
     <a class="btn" href="/empresas">Limpar busca</a>
     {% else %}
     <p>Nenhuma empresa cadastrada.</p>
-    {% if pode(usuario, 'operador') %}
+    {% if pode(usuario, 'gerente') %}
     <div class="linha centro">
       <a class="btn primario" href="/certificados">{{ icone('enviar') }} Enviar certificado</a>
       <a class="btn" href="/empresas/nova">Adicionar empresa</a>

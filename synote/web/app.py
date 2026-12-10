@@ -136,9 +136,11 @@ def criar_app() -> FastAPI:
                       detalhe="Tente novamente em instantes.")
 
     from ..api import v1
-    from .rotas import auth, conta, empresas, ferramentas, notas, painel
+    from .rotas import (admin, arquivos, auth, compartilhar, conta, empresas, fechamento, ferramentas, monitor,
+                        notas, painel, parceiros, relatorios)
 
-    for modulo in (auth, painel, notas, empresas, ferramentas, conta):
+    for modulo in (auth, painel, notas, empresas, ferramentas, conta, monitor, arquivos, relatorios,
+                   fechamento, parceiros, compartilhar, admin):
         app.include_router(modulo.router)
     app.include_router(v1.router)
 

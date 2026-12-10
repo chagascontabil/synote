@@ -1,0 +1,41 @@
+{% from "relatorios/_macros.html" import vazio %}
+{% if dados.linhas %}
+<div class="resumo-lista">
+  {% if dados.faltantes %}
+  <span><b class="num">{{ dados.faltantes|inteiro }}</b> {{ 'número faltando' if dados.faltantes == 1 else 'números faltando' }} na sequência</span>
+  {% else %}
+  <span>Sequência completa em todas as séries.</span>
+  {% endif %}
+</div>
+<div class="tabela-caixa">
+  <table>
+    <thead><tr><th>Empresa</th><th>Documento</th><th>Série</th><th class="dir">Primeiro</th><th class="dir">Último</th><th class="dir">Notas</th><th>Faltantes</th></tr></thead>
+    <tbody>
+      {% for l in dados.linhas %}
+      <tr>
+        <td>
+          <a class="principal-txt" href="/empresas/{{ l.empresa_id }}">{{ l.empresa }}</a>
+          <span class="sec num">{{ l.documento|doc }}</span>
+        </td>
+        <td>{{ TIPOS.get(l.tipo, l.tipo) }}</td>
+        <td class="num">{{ l.serie or '—' }}</td>
+        <td class="dir num">{{ l.primeiro }}</td>
+        <td class="dir num">{{ l.ultimo }}</td>
+        <td class="dir num">{{ l.qtd|inteiro }}</td>
+        <td class="quebra">
+          {% if l.total_faltantes %}
+          <span class="selo alerta">{{ l.total_faltantes|inteiro }} faltando</span>
+          <span class="num faltam">{{ l.faltantes|join(', ') }}{% if l.total_faltantes > l.faltantes|length %} e mais {{ (l.total_faltantes - l.faltantes|length)|inteiro }}{% endif %}</span>
+          {% else %}
+          <span class="selo ok">Completa</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="fraco espaco-cima">Notas emitidas pela empresa no período, em qualquer situação. Faltante é o número que não está guardado no Synote.</p>
+{% else %}
+{{ vazio('Nenhuma nota emitida pelas empresas neste período.') }}
+{% endif %}

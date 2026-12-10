@@ -26,7 +26,9 @@ def main(argv: list[str] | None = None) -> int:
     esc.add_argument("--nome", required=True)
     esc.add_argument("--responsavel", required=True)
     esc.add_argument("--email", required=True)
-    esc.add_argument("--dono-do-sistema", action="store_true", help="dá acesso à gestão de escritórios")
+    esc.add_argument("--dono-do-sistema", action="store_true", help="dá acesso à administração do Synote")
+    esc.add_argument("--senha-provisoria", action="store_true",
+                     help="gera uma senha provisória; a troca é exigida no primeiro acesso")
     sub.add_parser("gerar-chave", help="gera uma chave aleatória de 32 bytes (base64)")
     args = ap.parse_args(argv)
 
@@ -64,15 +66,24 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "criar-escritorio":
         from .services import usuarios
 
-        senha = getpass.getpass("Senha do e-mail principal: ")
-        if senha != getpass.getpass("Repita a senha: "):
-            print("As senhas não são iguais.", file=sys.stderr)
-            return 1
+        if args.senha_provisoria:
+            import secrets
+
+            senha = f"Synote-{secrets.token_urlsafe(8)}-{secrets.randbelow(90) + 10}"
+        else:
+            senha = getpass.getpass("Senha do e-mail principal: ")
+            if senha != getpass.getpass("Repita a senha: "):
+                print("As senhas não são iguais.", file=sys.stderr)
+                return 1
         try:
             with sessao() as db:
                 t, dono = usuarios.criar_escritorio(db, args.nome, args.responsavel, args.email, senha,
                                                     superadmin=args.dono_do_sistema)
+                dono.trocar_senha = args.senha_provisoria
+                t.email_avisos = dono.email
                 print(f"Escritório '{t.nome}' criado. Entre com {dono.email}.")
+                if args.senha_provisoria:
+                    print(f"Senha provisória: {senha}")
         except usuarios.ErroUsuario as e:
             print(str(e), file=sys.stderr)
             return 1

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block titulo %}Links de compartilhamento{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Arquivos</h1>
+</div>
+
+<nav class="abas" aria-label="Arquivos">
+  <a href="/downloads">{{ icone('baixar') }} Downloads</a>
+  {% if pode(usuario, 'leitor') %}<a href="/importacoes">{{ icone('enviar') }} Importações</a>{% endif %}
+  {% if pode(usuario, 'gerente') %}<a href="/links" class="ativo" aria-current="page">{{ icone('link') }} Links</a>{% endif %}
+</nav>
+
+{% if novo_link %}
+<section class="cartao destaque espaco-baixo">
+  <div class="corpo">
+    <p class="espaco-baixo"><b>Link criado. Copie agora:</b> ele não será mostrado de novo.</p>
+    <div class="copiar"><code class="codigo" id="novo-link">{{ novo_link }}</code><button type="button" class="btn" data-copiar="#novo-link">Copiar</button></div>
+  </div>
+</section>
+{% endif %}
+
+<section class="cartao espaco-baixo">
+  <div class="cab"><h2>{{ icone('link') }} Novo link</h2><span class="fraco">O cliente baixa as notas sem precisar de usuário.</span></div>
+  {% if empresas %}
+  <form method="post" action="/links" class="corpo">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <div class="campos-link">
+      <div class="campo largura-2">
+        <label for="empresa_id">Empresa</label>
+        <select id="empresa_id" name="empresa_id" required>
+          <option value="">Escolha…</option>
+          {% for e in empresas %}<option value="{{ e.id }}">{{ e.nome }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="operacao">Notas</label>
+        <select id="operacao" name="operacao">
+          <option value="">Entradas e saídas</option>
+          <option value="entrada">Entradas</option>
+          <option value="saida">Saídas</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="validade">Validade</label>
+        <select id="validade" name="validade">
+          {% for d in validades %}<option value="{{ d }}"{{ ' selected' if d == 15 }}>{{ d }} dias</option>{% endfor %}
+        </select>
+      </div>
+      <div class="campo">
+        <label for="mes">Mês</label>
+        <input type="month" id="mes" name="mes" value="{{ mes_padrao }}">
+      </div>
+      <div class="campo">
+        <label for="de">Ou de <span class="fraco">(sem mês)</span></label>
+        <input type="date" id="de" name="de">
+      </div>
+      <div class="campo">
+        <label for="ate">Até</label>
+        <input type="date" id="ate" name="ate">
+      </div>
+      <div class="campo">
+        <label for="descricao">Descrição <span class="fraco">(opcional)</span></label>
+        <input type="text" id="descricao" name="descricao" maxlength="150">
+      </div>
+    </div>
+    <div class="form-acoes">
+      <button type="submit" class="btn primario">{{ icone('link') }} Gerar link</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="vazio compacto"><p>Cadastre uma empresa para gerar links.</p></div>
+  {% endif %}
+</section>
+
+{% if linhas %}
+<div class="tabela-caixa">
+  <table>
+    <thead>
+      <tr><th>Empresa</th><th>Período</th><th>Validade</th><th class="dir">Acessos</th><th>Situação</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for l in linhas %}
+      {% set c = l.c %}
+      <tr>
+        <td><span class="principal-txt">{{ c.empresa.nome }}</span><span class="sec">{{ c.descricao or (c.empresa.documento|doc) }}</span></td>
+        <td class="sem-quebra"><span class="num">{{ l.periodo }}</span><span class="sec">{{ l.operacao }}</span></td>
+        <td class="sem-quebra"><span class="num">{{ c.expira_em|data }}</span><span class="sec">Criado em {{ c.criado_em|data }}</span></td>
+        <td class="dir sem-quebra"><span class="num">{{ c.acessos|inteiro }}</span>{% if c.ultimo_acesso_em %}<span class="sec">Último: {{ c.ultimo_acesso_em|datahora }}</span>{% endif %}</td>
+        <td>
+          {% if l.situacao == 'ativo' %}<span class="selo ok">Ativo</span>
+          {% elif l.situacao == 'expirado' %}<span class="selo alerta">Expirado</span>
+          {% else %}<span class="selo erro">Revogado</span>{% endif %}
+        </td>
+        <td class="acoes">
+          {% if l.situacao == 'ativo' %}
+          <form method="post" action="/links/{{ c.id }}/revogar">
+            <input type="hidden" name="_csrf" value="{{ csrf }}">
+            <button type="submit" class="btn pequeno perigo" data-confirmar="Revogar este link?" data-detalhe="Quem tiver o endereço não consegue mais baixar as notas." data-ok="Revogar" data-perigo>Revogar</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="cartao"><div class="vazio">{{ icone('link') }}<p>Nenhum link criado ainda.</p></div></div>
+{% endif %}
+{% endblock %}

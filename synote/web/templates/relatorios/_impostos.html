@@ -1,0 +1,33 @@
+{% from "relatorios/_macros.html" import vazio %}
+{% if dados.total.entrada.qtd or dados.total.saida.qtd %}
+<div class="pilha">
+{% for lado in dados.lados %}
+{% set t = dados.total[lado] %}
+<section class="cartao">
+  <div class="cab">
+    <h2>{{ icone('entrada' if lado == 'entrada' else 'saida') }} {{ 'Entradas' if lado == 'entrada' else 'Saídas' }}</h2>
+    <span class="fraco num">R$ {{ t.impostos|moeda }} em impostos</span>
+  </div>
+  <div class="corpo sem-borda rolar-x">
+    <table>
+      <thead><tr><th>Mês</th><th class="dir">Notas</th><th class="dir">Valor</th>{% for campo, rotulo in impostos %}<th class="dir">{{ rotulo }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for l in dados.linhas %}
+        {% set g = l[lado] %}
+        <tr>
+          <td class="num"><span class="principal-txt">{{ l.rotulo }}</span></td>
+          <td class="dir num">{{ g.qtd|inteiro }}</td>
+          <td class="dir num">{{ g.valor|moeda }}</td>
+          {% for campo, rotulo in impostos %}<td class="dir num">{{ g[campo]|moeda }}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><td>Total</td><td class="dir num">{{ t.qtd|inteiro }}</td><td class="dir num">{{ t.valor|moeda }}</td>{% for campo, rotulo in impostos %}<td class="dir num">{{ t[campo]|moeda }}</td>{% endfor %}</tr></tfoot>
+    </table>
+  </div>
+</section>
+{% endfor %}
+</div>
+{% else %}
+{{ vazio() }}
+{% endif %}

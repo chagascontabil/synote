@@ -217,7 +217,7 @@ def test_perfis_e_empresas_permitidas(web, db):
     assert web.get("/notas").status_code == 200
     for url in ("/usuarios", "/integracoes", "/atividade", "/certificados", "/empresas/nova", "/notas/enviar"):
         assert web.get(url).status_code == 403, url
-    assert web.get("/escritorios").status_code == 404
+    assert web.get("/admin").status_code == 404
     tok = _token(web)
     assert web.post("/empresas/nova", data={"_csrf": tok, "documento": "06990590000123", "razao_social": "X SA",
                                             "uf": "SE"}).status_code == 403
@@ -344,7 +344,7 @@ def test_sped_integracoes_e_demais_telas(web, db):
     _entrar(web, "dono@um.com.br")
     for url in ("/", "/notas", "/notas?manifestacao=pendente", "/notas/enviar", "/empresas", "/empresas/nova",
                 f"/empresas/{e.id}", f"/empresas/{e.id}/editar", "/certificados", "/sped", "/integracoes",
-                "/usuarios", "/atividade", "/escritorios", "/conta", "/conta/senha", "/conta/seguranca"):
+                "/usuarios", "/atividade", "/admin", "/admin/escritorios/novo", "/escritorio", "/conta", "/conta/senha", "/conta/seguranca"):
         r = web.get(url)
         assert r.status_code == 200, url
         assert 'content="Hesley"' in r.text

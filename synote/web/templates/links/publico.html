@@ -1,0 +1,18 @@
+{% extends "porta.html" %}
+{% block titulo %}Notas de {{ empresa.nome }}{% endblock %}
+{% block conteudo %}
+<h1>Notas fiscais</h1>
+<p class="sub">{{ escritorio }} compartilhou estas notas com você.</p>
+<dl class="dados curto espaco-baixo">
+  <dt>Empresa</dt><dd>{{ empresa.razao_social }}<br><span class="fraco num">{{ empresa.documento|doc }}</span></dd>
+  <dt>Período</dt><dd class="num">{{ periodo }}</dd>
+  <dt>Notas</dt><dd><span class="num">{{ quantidade|inteiro }}</span> · {{ operacao }}</dd>
+  <dt>Disponível até</dt><dd class="num">{{ expira_em|data }}</dd>
+</dl>
+{% if quantidade %}
+<a class="btn primario largo espaco-cima" href="/c/{{ token|urlencode }}/zip" rel="nofollow">{{ icone('baixar') }} Baixar notas (ZIP)</a>
+{% else %}
+<div class="aviso info" role="status">{{ icone('info') }}<p>Nenhuma nota disponível neste período.</p></div>
+{% endif %}
+{% endblock %}
+{% block rodape %}XML das notas e planilha de conferência, em um arquivo ZIP.{% endblock %}

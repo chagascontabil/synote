@@ -114,7 +114,7 @@ def test_dono_exige_duas_etapas_de_todos(web, db):
     assert web.post("/usuarios/duas-etapas", data={"_csrf": _token(web), "exigir": "1"}).status_code == 403
     web.cookies.clear()
     _entrar(web, "dono@um.com.br")
-    assert "Exigir duas etapas de todos" in web.get("/usuarios").text
+    assert "Exigir de todos" in web.get("/escritorio").text
     assert web.post("/usuarios/duas-etapas", data={"_csrf": _token(web), "exigir": "1"}).status_code == 303
     db.expire_all()
     assert db.get(Tenant, t.id).exigir_2fa

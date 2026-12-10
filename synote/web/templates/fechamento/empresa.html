@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% set e = l.empresa %}
+{% set notas = '/notas?empresa=' ~ e.id ~ '&' ~ periodo %}
+{% block titulo %}Fechamento · {{ e.nome }}{% endblock %}
+{% block largura %} medio{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="/fechamento?mes={{ mes }}">{{ icone('esq') }} Fechamento mensal</a>
+<div class="topo">
+  <h1>{{ e.razao_social }}</h1>
+  {% if l.total %}<a class="btn" href="/fechamento/pacote?empresa_id={{ e.id }}&amp;mes={{ mes }}">{{ icone('baixar') }} Pacote do mês</a>{% endif %}
+  <p class="sub">
+    <span class="num">{{ e.documento|doc }}</span> · {{ mes_rotulo }}
+    {% if l.situacao == 'fechado' %}<span class="selo ok">Fechado</span>
+    {% elif l.situacao == 'pronto' %}<span class="selo info">Pronto para fechar</span>
+    {% elif l.situacao == 'pendencias' %}<span class="selo alerta">Com pendências</span>
+    {% else %}<span class="selo">Sem movimento</span>{% endif %}
+  </p>
+</div>
+
+<div class="numeros">
+  <a class="numero" href="{{ notas }}&amp;operacao=entrada&amp;situacao=autorizada"><span class="chip">{{ icone('entrada') }}</span><span>Entradas</span><b>{{ l.entrada.qtd|inteiro }}</b><small>R$ {{ l.entrada.valor|moeda }}</small></a>
+  <a class="numero" href="{{ notas }}&amp;operacao=saida&amp;situacao=autorizada"><span class="chip ciano">{{ icone('saida') }}</span><span>Saídas</span><b>{{ l.saida.qtd|inteiro }}</b><small>R$ {{ l.saida.valor|moeda }}</small></a>
+  <a class="numero" href="/relatorios?visao=canceladas&amp;empresa={{ e.id }}&amp;{{ periodo }}"><span class="chip rubro">{{ icone('x') }}</span><span>Canceladas e denegadas</span><b>{{ l.canceladas|inteiro }}</b></a>
+</div>
+
+<section class="cartao espaco">
+  <div class="cab"><h2>{{ icone('alerta') }} Pendências</h2><a href="/relatorios?empresa={{ e.id }}&amp;{{ periodo }}">Relatórios do mês</a></div>
+  {% if l.pendencias %}
+  <ul class="lista-simples">
+    {% if l.sem_xml %}
+    <li><span class="ponto alerta"></span><span class="txt"><a href="{{ notas }}&amp;xml=resumo&amp;situacao=autorizada">{{ l.sem_xml|inteiro }} {{ 'nota' if l.sem_xml == 1 else 'notas' }} sem XML</a></span></li>
+    {% endif %}
+    {% if l.a_manifestar %}
+    <li><span class="ponto alerta"></span><span class="txt"><a href="{{ notas }}&amp;manifestacao=pendente&amp;situacao=autorizada">{{ l.a_manifestar|inteiro }} NF-e {{ 'recebida' if l.a_manifestar == 1 else 'recebidas' }} sem manifestação conclusiva</a></span></li>
+    {% endif %}
+    {% for s in l.series %}
+    <li>
+      <span class="ponto alerta"></span>
+      <span class="txt">
+        <a href="/relatorios?visao=numeracao&amp;empresa={{ e.id }}&amp;{{ periodo }}">{{ TIPOS.get(s.tipo, s.tipo) }} série {{ s.serie or '—' }}: {{ s.total|inteiro }} {{ 'número faltando' if s.total == 1 else 'números faltando' }}</a>
+        <small class="num">{{ s.faltantes|join(', ') }}{% if s.total > s.faltantes|length %} e mais {{ (s.total - s.faltantes|length)|inteiro }}{% endif %}</small>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="vazio compacto">{{ icone('ok') }}<p>{{ 'Nenhuma nota neste mês.' if l.total == 0 else 'Nenhuma pendência.' }}</p></div>
+  {% endif %}
+</section>
+
+<section class="cartao espaco">
+  <div class="cab"><h2>{{ icone('cadeado') }} Fechamento</h2></div>
+  <div class="corpo">
+    {% if l.fechamento %}
+    {% set fe = l.fechamento %}
+    <dl class="dados">
+      <dt>Fechado por</dt><dd>{{ fe.usuario_nome or '—' }}</dd>
+      <dt>Quando</dt><dd>{{ fe.fechado_em|datahora }}</dd>
+      {% if fe.resumo %}
+      <dt>No fechamento</dt><dd>{{ fe.resumo.entradas.qtd|inteiro }} {{ 'entrada' if fe.resumo.entradas.qtd == 1 else 'entradas' }}, {{ fe.resumo.saidas.qtd|inteiro }} {{ 'saída' if fe.resumo.saidas.qtd == 1 else 'saídas' }}, {{ fe.resumo.pendencias|inteiro }} {{ 'pendência' if fe.resumo.pendencias == 1 else 'pendências' }}</dd>
+      {% endif %}
+      {% if fe.observacao %}<dt>Observação</dt><dd>{{ fe.observacao }}</dd>{% endif %}
+    </dl>
+    {% if l.mudou %}<div class="aviso alerta espaco-cima sem-margem">{{ icone('alerta') }}<p>A quantidade de notas mudou depois do fechamento.</p></div>{% endif %}
+    {% if pode(usuario, 'gerente') %}
+    <form method="post" action="/fechamento/reabrir" class="form-acoes espaco-cima">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="hidden" name="empresa_id" value="{{ e.id }}">
+      <input type="hidden" name="mes" value="{{ mes }}">
+      <input type="hidden" name="origem" value="empresa">
+      <button type="submit" class="btn" data-confirmar="Reabrir {{ mes_rotulo }}?" data-detalhe="O registro do fechamento é apagado." data-ok="Reabrir">Reabrir o mês</button>
+    </form>
+    {% endif %}
+    {% elif pode(usuario, 'gerente') %}
+    <form method="post" action="/fechamento/fechar">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <input type="hidden" name="empresa_id" value="{{ e.id }}">
+      <input type="hidden" name="mes" value="{{ mes }}">
+      <input type="hidden" name="origem" value="empresa">
+      <div class="campo">
+        <label for="observacao">Observação (opcional)</label>
+        <textarea id="observacao" name="observacao" maxlength="500" rows="3"></textarea>
+      </div>
+      <div class="form-acoes">
+        {% if l.pendencias %}
+        <button type="submit" class="btn primario" data-confirmar="Fechar com {{ l.pendencias|inteiro }} {{ 'pendência' if l.pendencias == 1 else 'pendências' }}?" data-detalhe="As pendências ficam registradas no fechamento." data-ok="Fechar mesmo assim">{{ icone('cadeado') }} Fechar o mês</button>
+        {% else %}
+        <button type="submit" class="btn primario">{{ icone('cadeado') }} Fechar o mês</button>
+        {% endif %}
+      </div>
+    </form>
+    {% else %}
+    <p class="suave">Mês em aberto. O fechamento é feito por gerentes e administradores.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

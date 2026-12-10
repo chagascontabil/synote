@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block titulo %}{{ t.nome }}{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="/admin">{{ icone('esq') }} Administração</a>
+<div class="topo">
+  <h1>{{ t.nome }}</h1>
+  <span class="selo ponto-vivo {{ 'ok' if t.ativo else 'erro' }}">{{ 'Ativo' if t.ativo else 'Suspenso' }}</span>
+  <p class="sub">{% if t.documento %}<span class="num">{{ t.documento|doc }}</span> · {% endif %}Cliente desde {{ t.criado_em|data }}</p>
+</div>
+
+{% if link %}
+<div class="cartao destaque espaco-baixo">
+  <div class="corpo">
+    <p class="espaco-baixo">Envie este link para <b>{{ dono.nome }}</b> ({{ dono.email }}) criar a senha. Ele vale 48 horas e só pode ser usado uma vez.</p>
+    <div class="copiar"><code class="codigo" id="link-senha">{{ link }}</code><button type="button" class="btn" data-copiar="#link-senha">Copiar</button></div>
+  </div>
+</div>
+{% endif %}
+
+<div class="numeros">
+  <div class="numero"><span class="chip ciano">{{ icone('empresas') }}</span><span>Empresas</span><b>{{ uso.empresas|inteiro }}</b><small>{{ uso.ativas|inteiro }} ativa{{ 's' if uso.ativas != 1 }}{% if t.max_empresas %} · limite {{ t.max_empresas|inteiro }}{% endif %}</small></div>
+  <div class="numero"><span class="chip">{{ icone('usuarios') }}</span><span>Usuários</span><b>{{ pessoas|length }}</b>{% if t.max_usuarios %}<small>limite {{ t.max_usuarios|inteiro }}</small>{% endif %}</div>
+  <div class="numero"><span class="chip verde">{{ icone('notas') }}</span><span>Notas no cofre</span><b>{{ uso.notas|inteiro }}</b><small>{{ uso.armazenado }}</small></div>
+  <div class="numero{{ ' atencao' if uso.erros_24h }}"><span class="chip {{ 'ambar' if uso.erros_24h else 'verde' }}">{{ icone('captura') }}</span><span>Captura</span><b>{{ uso.erros_24h|inteiro }}</b><small>erro{{ 's' if uso.erros_24h != 1 }} em 24 h{% if uso.ultima_consulta %} · última {{ uso.ultima_consulta|datahora }}{% endif %}</small></div>
+</div>
+
+<div class="grade-lado espaco">
+  <div class="pilha">
+    <form method="post" action="/admin/escritorios/{{ t.id }}" class="cartao">
+      <div class="cab"><h2>Cadastro e plano</h2></div>
+      <div class="corpo">
+        <input type="hidden" name="_csrf" value="{{ csrf }}">
+        <div class="campos-2">
+          <div class="campo">
+            <label for="nome">Nome do escritório</label>
+            <input type="text" id="nome" name="nome" value="{{ t.nome }}" maxlength="200" required>
+          </div>
+          <div class="campo">
+            <label for="documento">CNPJ</label>
+            <input type="text" id="documento" name="documento" value="{{ t.documento|doc if t.documento else '' }}" maxlength="18" autocomplete="off">
+          </div>
+        </div>
+        <div class="campos-3">
+          <div class="campo">
+            <label for="plano">Plano</label>
+            <input type="text" id="plano" name="plano" value="{{ t.plano or '' }}" maxlength="30">
+          </div>
+          <div class="campo">
+            <label for="max_empresas">Limite de empresas</label>
+            <input type="number" id="max_empresas" name="max_empresas" value="{{ t.max_empresas or 0 }}" min="0" max="100000">
+          </div>
+          <div class="campo">
+            <label for="max_usuarios">Limite de usuários</label>
+            <input type="number" id="max_usuarios" name="max_usuarios" value="{{ t.max_usuarios or 0 }}" min="0" max="100000">
+          </div>
+        </div>
+        <div class="campos-2">
+          <div class="campo">
+            <label for="email_avisos">E-mail para avisos</label>
+            <input type="email" id="email_avisos" name="email_avisos" value="{{ t.email_avisos or '' }}" maxlength="254" autocomplete="off">
+          </div>
+          <div class="campo">
+            <label for="telefone">Telefone</label>
+            <input type="tel" id="telefone" name="telefone" value="{{ t.telefone or '' }}" maxlength="30">
+          </div>
+        </div>
+        <div class="campo">
+          <label for="observacoes">Anotações internas</label>
+          <textarea id="observacoes" name="observacoes" maxlength="4000">{{ t.observacoes or '' }}</textarea>
+          <p class="ajuda">Limite 0 = sem limite. As anotações só aparecem aqui.</p>
+        </div>
+        <button type="submit" class="btn primario">Salvar</button>
+      </div>
+    </form>
+
+    <section class="cartao">
+      <div class="cab"><h2>Usuários</h2></div>
+      <div class="corpo sem-borda">
+        <table>
+          <thead><tr><th>Nome</th><th>Perfil</th><th>Último acesso</th><th></th></tr></thead>
+          <tbody>
+            {% for p in pessoas %}
+            <tr>
+              <td><span class="principal-txt">{{ p.nome }}</span><span class="sec">{{ p.email }}</span></td>
+              <td><span class="selo{{ ' marca-s' if p.papel == 'dono' }}">{{ PAPEIS.get(p.papel, p.papel) }}</span></td>
+              <td class="num sem-quebra">{{ p.ultimo_login_em|datahora if p.ultimo_login_em else 'Nunca entrou' }}</td>
+              <td class="acoes">{% if not p.ativo %}<span class="selo">Inativo</span>{% endif %}{% if p.totp_ativo %}<span class="selo ok">2 etapas</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="pilha">
+    <section class="cartao">
+      <div class="cab"><h2>Acesso</h2></div>
+      <ul class="lista-simples">
+        <li>
+          <span class="txt">E-mail principal<small>{{ dono.email if dono else 'Não definido' }}</small></span>
+          {% if dono %}
+          <form method="post" action="/admin/escritorios/{{ t.id }}/link">
+            <input type="hidden" name="_csrf" value="{{ csrf }}">
+            <button type="submit" class="btn">Nova senha</button>
+          </form>
+          {% endif %}
+        </li>
+        <li>
+          <span class="txt">{{ 'Suspender escritório' if t.ativo else 'Reativar escritório' }}<small>{{ 'Bloqueia o acesso e para a captura. Os dados continuam guardados.' if t.ativo else 'Libera o acesso e retoma a captura.' }}</small></span>
+          <form method="post" action="/admin/escritorios/{{ t.id }}/situacao">
+            <input type="hidden" name="_csrf" value="{{ csrf }}">
+            {% if t.ativo %}
+            <button type="submit" class="btn perigo" data-confirmar="Suspender {{ t.nome }}?" data-detalhe="Os usuários são desconectados na hora e a captura fica parada até a reativação." data-ok="Suspender" data-perigo>Suspender</button>
+            {% else %}
+            <button type="submit" class="btn primario" name="ativo" value="1">Reativar</button>
+            {% endif %}
+          </form>
+        </li>
+      </ul>
+    </section>
+
+    <section class="cartao">
+      <div class="cab"><h2>{{ icone('cadeado') }} Isolamento</h2></div>
+      <div class="corpo">
+        <p class="suave">As notas, certificados e relatórios deste escritório só aparecem para os usuários dele. Nesta tela ficam apenas os números de uso.</p>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% from "relatorios/_macros.html" import vazio %}
+{% if dados.docs %}
+<div class="resumo-lista">
+  <span><b class="num">{{ dados.total|inteiro }}</b> {{ 'nota' if dados.total == 1 else 'notas' }} · <b class="num">R$ {{ dados.valor|moeda }}</b> fora das somas</span>
+  {% if dados.total > dados.docs|length %}<span>Mostrando as {{ dados.docs|length }} mais recentes; a planilha traz todas.</span>{% endif %}
+</div>
+<div class="tabela-caixa">
+  <table>
+    <thead><tr><th>Emissão</th><th>Nota</th><th>Emitente ou destinatário</th><th class="col-opc">Empresa</th><th class="dir">Valor</th><th>Situação</th></tr></thead>
+    <tbody>
+      {% for d in dados.docs %}
+      {% set outro_nome = d.dest_nome if d.papel == 'emitente' else d.emit_nome %}
+      {% set outro_doc = d.dest_doc if d.papel == 'emitente' else d.emit_doc %}
+      <tr data-href="/notas/{{ d.id }}">
+        <td class="num sem-quebra">{{ d.emitido_em|data }}</td>
+        <td>
+          <a class="principal-txt" href="/notas/{{ d.id }}">{{ TIPOS.get(d.tipo, d.tipo) }} {{ d.numero or '' }}</a>
+          <span class="sec">{{ 'Entrada' if d.operacao == 'entrada' else 'Saída' }}{% if d.serie %} · série {{ d.serie }}{% endif %}</span>
+        </td>
+        <td>
+          <span class="principal-txt">{{ outro_nome or '—' }}</span>
+          {% if outro_doc %}<span class="sec num">{{ outro_doc|doc }}</span>{% endif %}
+        </td>
+        <td class="col-opc"><span class="principal-txt normal">{{ d.empresa.nome }}</span></td>
+        <td class="dir num sem-quebra">{{ d.valor|moeda }}</td>
+        <td><span class="selo {{ SELO_SITUACAO.get(d.situacao, '') }}">{{ SITUACOES.get(d.situacao, d.situacao) }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{{ vazio('Nenhuma nota cancelada ou denegada neste período.') }}
+{% endif %}

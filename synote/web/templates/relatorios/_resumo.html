@@ -1,0 +1,81 @@
+{% set e = dados.entrada %}{% set s = dados.saida %}
+<div class="numeros">
+  <a class="numero" href="/notas?{{ periodo }}&amp;operacao=entrada&amp;situacao=autorizada">
+    <span class="chip">{{ icone('entrada') }}</span><span>Entradas</span><b>{{ e.qtd|inteiro }}</b><small>R$ {{ e.valor|moeda }}</small>
+  </a>
+  <a class="numero" href="/notas?{{ periodo }}&amp;operacao=saida&amp;situacao=autorizada">
+    <span class="chip ciano">{{ icone('saida') }}</span><span>Saídas</span><b>{{ s.qtd|inteiro }}</b><small>R$ {{ s.valor|moeda }}</small>
+  </a>
+  <div class="numero dinheiro">
+    <span class="chip verde">{{ icone('dinheiro') }}</span><span>Impostos nas entradas</span><b>{{ e.impostos|moeda }}</b><small>R$ destacados nas notas</small>
+  </div>
+  <div class="numero dinheiro">
+    <span class="chip verde">{{ icone('dinheiro') }}</span><span>Impostos nas saídas</span><b>{{ s.impostos|moeda }}</b><small>R$ destacados nas notas</small>
+  </div>
+  <a class="numero{{ ' atencao' if dados.canceladas.qtd }}" href="/relatorios?visao=canceladas&amp;{{ filtros_qs }}">
+    <span class="chip rubro">{{ icone('x') }}</span><span>Canceladas e denegadas</span><b>{{ dados.canceladas.qtd|inteiro }}</b><small>R$ {{ dados.canceladas.valor|moeda }} fora das somas</small>
+  </a>
+</div>
+
+<div class="grade-lado espaco">
+  <section class="cartao">
+    <div class="cab">
+      <h2>{{ icone('relatorios') }} Últimos 12 meses</h2>
+      <div class="legenda"><span><i></i>Entradas</span><span><i class="s"></i>Saídas</span></div>
+    </div>
+    <div class="corpo">
+      <svg class="grafico" viewBox="0 0 560 120" preserveAspectRatio="none" role="img" aria-label="Valor de entradas e saídas nos últimos 12 meses">
+        <line class="g-linha" x1="0" y1="100.5" x2="560" y2="100.5"/>
+        {% for m in dados.meses %}
+        <g>
+          <title>{{ m.rotulo }}: entradas R$ {{ m.entrada.valor|moeda }}, saídas R$ {{ m.saida.valor|moeda }}</title>
+          <rect class="g-e" x="{{ loop.index0 * 46 + 10 }}" y="{{ 100 - m.h_e }}" width="13" height="{{ m.h_e }}" rx="2"/>
+          <rect class="g-s" x="{{ loop.index0 * 46 + 25 }}" y="{{ 100 - m.h_s }}" width="13" height="{{ m.h_s }}" rx="2"/>
+          <text x="{{ loop.index0 * 46 + 24 }}" y="116" text-anchor="middle">{{ m.curto }}</text>
+        </g>
+        {% endfor %}
+      </svg>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <div class="cab"><h2>{{ icone('dinheiro') }} Impostos destacados</h2><a href="/relatorios?visao=impostos&amp;{{ filtros_qs }}">Por mês</a></div>
+    <div class="corpo sem-borda rolar-x">
+      <table>
+        <thead><tr><th>Imposto</th><th class="dir">Entradas</th><th class="dir">Saídas</th></tr></thead>
+        <tbody>
+          {% for campo, rotulo in impostos %}
+          <tr><td>{{ rotulo }}</td><td class="dir num">{{ e[campo]|moeda }}</td><td class="dir num">{{ s[campo]|moeda }}</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><td>Total</td><td class="dir num">{{ e.impostos|moeda }}</td><td class="dir num">{{ s.impostos|moeda }}</td></tr></tfoot>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="cartao espaco">
+  <div class="cab"><h2>{{ icone('notas') }} Por tipo de documento</h2></div>
+  {% if dados.por_tipo %}
+  <div class="corpo sem-borda rolar-x">
+    <table>
+      <thead><tr><th>Documento</th><th class="dir">Entradas</th><th class="dir">Valor das entradas</th><th class="dir">Saídas</th><th class="dir">Valor das saídas</th><th></th></tr></thead>
+      <tbody>
+        {% for t in dados.por_tipo %}
+        <tr data-href="/notas?{{ periodo }}&amp;tipo={{ t.tipo }}&amp;situacao=autorizada{% if f.operacao %}&amp;operacao={{ f.operacao }}{% endif %}">
+          <td><span class="principal-txt">{{ TIPOS.get(t.tipo, t.tipo) }}</span></td>
+          <td class="dir num">{{ t.entrada.qtd|inteiro }}</td>
+          <td class="dir num">{{ t.entrada.valor|moeda }}</td>
+          <td class="dir num">{{ t.saida.qtd|inteiro }}</td>
+          <td class="dir num">{{ t.saida.valor|moeda }}</td>
+          <td class="acoes"><a class="btn liso so-icone" href="/notas?{{ periodo }}&amp;tipo={{ t.tipo }}&amp;situacao=autorizada{% if f.operacao %}&amp;operacao={{ f.operacao }}{% endif %}" title="Ver notas" aria-label="Ver notas">{{ icone('olho') }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><td>Total</td><td class="dir num">{{ e.qtd|inteiro }}</td><td class="dir num">{{ e.valor|moeda }}</td><td class="dir num">{{ s.qtd|inteiro }}</td><td class="dir num">{{ s.valor|moeda }}</td><td></td></tr></tfoot>
+    </table>
+  </div>
+  {% else %}
+  <div class="vazio compacto"><p>Nenhuma nota autorizada neste período.</p></div>
+  {% endif %}
+</section>

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block titulo %}Importações{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Arquivos</h1>
+  {% if pode(usuario, 'operador') %}<a class="btn primario" href="/notas/enviar">{{ icone('enviar') }} Enviar XML</a>{% endif %}
+</div>
+{% include "arquivos/_abas.html" %}
+
+{% if linhas %}
+<div class="tabela-caixa">
+  <table>
+    <thead>
+      <tr>
+        <th>Quando</th>
+        <th>Origem</th>
+        <th>Quem</th>
+        <th>Descrição</th>
+        <th class="dir">Arquivos</th>
+        <th class="dir">Novas</th>
+        <th class="dir">Atualizadas</th>
+        <th class="dir col-opc">Eventos</th>
+        <th class="dir col-opc">Ignoradas</th>
+        <th>Erros</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for i in linhas %}
+      <tr>
+        <td class="num sem-quebra">{{ i.criado_em|datahora }}</td>
+        <td><span class="selo{{ ' marca-s' if i.origem == 'upload' else (' ciano' if i.origem == 'agente' else ' info') }}">{{ origens.get(i.origem, i.origem) }}</span></td>
+        <td>{{ i.usuario_nome or '—' }}</td>
+        <td><span class="principal-txt normal" title="{{ i.descricao or '' }}">{{ i.descricao or '—' }}</span></td>
+        <td class="dir num">{{ i.arquivos|inteiro }}</td>
+        <td class="dir num">{{ i.novos|inteiro }}</td>
+        <td class="dir num">{{ i.atualizados|inteiro }}</td>
+        <td class="dir num col-opc">{{ i.eventos|inteiro }}</td>
+        <td class="dir num col-opc">{{ i.ignorados|inteiro }}</td>
+        <td>
+          {% if i.erros %}
+          <details class="erros-importacao">
+            <summary><span class="selo erro">{{ i.erros|length }} {{ 'mensagem' if i.erros|length == 1 else 'mensagens' }}</span></summary>
+            <ul>{% for e in i.erros %}<li>{{ e }}</li>{% endfor %}</ul>
+          </details>
+          {% else %}<span class="fraco">—</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if total > por_pagina %}
+<div class="paginacao">
+  <span class="num">{{ ((pagina - 1) * por_pagina + 1)|inteiro }}–{{ ([pagina * por_pagina, total]|min)|inteiro }} de {{ total|inteiro }}</span>
+  {% if pagina > 1 %}
+  <a class="btn so-icone" href="/importacoes?pagina={{ pagina - 1 }}" title="Página anterior" aria-label="Página anterior">{{ icone('esq') }}</a>
+  {% else %}
+  <button type="button" class="btn so-icone" disabled aria-label="Página anterior">{{ icone('esq') }}</button>
+  {% endif %}
+  {% if pagina < paginas %}
+  <a class="btn so-icone" href="/importacoes?pagina={{ pagina + 1 }}" title="Próxima página" aria-label="Próxima página">{{ icone('dir') }}</a>
+  {% else %}
+  <button type="button" class="btn so-icone" disabled aria-label="Próxima página">{{ icone('dir') }}</button>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="cartao">
+  <div class="vazio">
+    {{ icone('enviar') }}
+    <p>Nenhuma importação ainda.</p>
+    {% if pode(usuario, 'operador') %}<a class="btn" href="/notas/enviar">Enviar XML</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

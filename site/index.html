@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Synote — captura de notas fiscais para escritórios contábeis</title>
+  <meta name="description" content="O Synote busca sozinho as notas fiscais de entrada e de saída das empresas do escritório, guarda os XML e entrega tudo conferido para a contabilidade.">
+  <meta name="author" content="Hesley">
+  <link rel="icon" href="synote.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="./"><img src="synote.svg" alt="" width="34" height="34"><span>Synote</span></a>
+  <nav>
+    <a href="#funcoes">Funções</a>
+    <a href="#como">Como funciona</a>
+    <a href="#seguranca">Segurança</a>
+    <a class="botao claro" href="tour/">Ver demonstração</a>
+  </nav>
+</header>
+
+<main>
+  <section class="heroi">
+    <div class="heroi-texto">
+      <p class="etiqueta">Para escritórios contábeis</p>
+      <h1>Todas as notas do escritório, <em>capturadas sozinhas.</em></h1>
+      <p class="apoio">O Synote consulta a SEFAZ com o certificado de cada empresa, guarda os XML de entrada e de saída e deixa o mês pronto para a escrituração.</p>
+      <div class="acoes">
+        <a class="botao" href="tour/">Ver demonstração</a>
+        <a class="botao contorno" href="https://github.com/chagascontabil/synote">Código no GitHub</a>
+      </div>
+    </div>
+    <a class="heroi-tela" href="tour/" aria-label="Abrir a demonstração">
+      <iframe src="tour/index.html" title="Tela inicial do Synote" tabindex="-1" scrolling="no" aria-hidden="true"></iframe>
+    </a>
+  </section>
+
+  <section class="bloco" id="funcoes">
+    <h2>O que o Synote faz</h2>
+    <div class="grade">
+      <article><h3>Captura automática</h3><p>NF-e, CT-e e NFS-e recebidas, e as notas emitidas pela própria empresa, sem digitar chave.</p></article>
+      <article><h3>Cofre de XML</h3><p>Busca por chave, CNPJ, período, CFOP ou valor. Download em lote de XML, PDF e planilha.</p></article>
+      <article><h3>Manifestação</h3><p>Ciência automática e confirmação, desconhecimento ou operação não realizada em poucos cliques.</p></article>
+      <article><h3>Fechamento mensal</h3><p>Pendências de cada empresa em uma tela e o pacote do mês pronto para baixar.</p></article>
+      <article><h3>Relatórios</h3><p>Por CFOP, UF, fornecedor, imposto, produto e numeração faltante, com exportação para Excel.</p></article>
+      <article><h3>Conferência com o SPED</h3><p>Aponta as notas que estão na SEFAZ e não entraram na escrituração.</p></article>
+      <article><h3>Envio ao Domínio</h3><p>As notas seguem para a contabilidade por pasta ou pela integração.</p></article>
+      <article><h3>Certificados sob controle</h3><p>Validade de cada A1 acompanhada, com aviso antes de vencer.</p></article>
+      <article><h3>Equipe e clientes</h3><p>Perfis de gerente, equipe, consulta e cliente. Cada um vê só o que deve.</p></article>
+    </div>
+  </section>
+
+  <section class="bloco" id="como">
+    <h2>Como funciona</h2>
+    <ol class="passos">
+      <li><b>Envie o certificado A1</b><span>O Synote lê o CNPJ, cadastra a empresa e guarda o certificado cifrado.</span></li>
+      <li><b>A captura começa</b><span>As consultas rodam sozinhas, dentro dos intervalos exigidos pela SEFAZ.</span></li>
+      <li><b>O mês fica pronto</b><span>Notas conferidas, pendências apontadas e arquivos entregues à contabilidade.</span></li>
+    </ol>
+  </section>
+
+  <section class="bloco" id="seguranca">
+    <h2>Segurança</h2>
+    <div class="grade duas">
+      <article><h3>Escritórios isolados</h3><p>Cada escritório tem os próprios usuários, empresas e notas. Nenhum enxerga os dados de outro.</p></article>
+      <article><h3>Certificados cifrados</h3><p>Os arquivos A1 e as senhas ficam cifrados e nunca são exibidos de volta.</p></article>
+      <article><h3>Verificação em duas etapas</h3><p>Opcional por usuário ou obrigatória para todo o escritório.</p></article>
+      <article><h3>Registro de atividade</h3><p>Quem entrou, baixou, manifestou ou alterou, com data e hora.</p></article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Synote</span>
+  <span>Criado por Hesley</span>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>

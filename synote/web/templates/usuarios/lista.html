@@ -1,14 +1,8 @@
 {% extends "base.html" %}
 {% block titulo %}Usuários{% endblock %}
 {% block conteudo %}
-<div class="topo"><h1>Usuários</h1>
-  {% if usuario.papel == 'dono' %}
-  <form method="post" action="/usuarios/duas-etapas">
-    <input type="hidden" name="_csrf" value="{{ csrf }}">
-    <button type="submit" class="btn" name="exigir" value="{{ '' if usuario.tenant.exigir_2fa else '1' }}">{{ 'Tornar duas etapas opcional' if usuario.tenant.exigir_2fa else 'Exigir duas etapas de todos' }}</button>
-  </form>
-  {% endif %}
-</div>
+<div class="topo"><h1>Configurações</h1></div>
+{% include "_abas_escritorio.html" %}
 
 {% if convite_enviado %}
 <div class="aviso" role="status">{{ icone('ok') }}<p>Convite enviado para {{ link_para.email }}.</p></div>
@@ -57,6 +51,7 @@
           <select id="papel" name="papel" data-mostra>
             {% for p in papeis %}<option value="{{ p }}"{{ ' selected' if p == 'operador' }}>{{ PAPEIS.get(p, p) }}</option>{% endfor %}
           </select>
+          <p class="ajuda"><a href="#perfis">O que cada perfil pode fazer</a></p>
         </div>
         {% if empresas %}
         <div class="campo" data-quando="cliente">
@@ -71,4 +66,24 @@
     </div>
   </section>
 </div>
+
+<section class="cartao espaco" id="perfis">
+  <div class="cab"><h2>Perfis de acesso</h2></div>
+  <div class="corpo sem-borda">
+    <table class="matriz">
+      <thead><tr><th>O que pode fazer</th><th>Cliente</th><th>Consulta</th><th>Equipe</th><th>Gerente</th><th>Administrador</th><th>Principal</th></tr></thead>
+      <tbody>
+        {% set sim = icone('ok') %}{% set nao = '<span class="nao">—</span>'|safe %}
+        <tr><td>Ver notas, baixar XML e PDF, relatórios</td><td>{{ sim }}<span class="sec">só as empresas dele</span></td><td>{{ sim }}</td><td>{{ sim }}</td><td>{{ sim }}</td><td>{{ sim }}</td><td>{{ sim }}</td></tr>
+        <tr><td>Acompanhar captura, fechamento e fornecedores</td><td>{{ nao }}</td><td>{{ sim }}</td><td>{{ sim }}</td><td>{{ sim }}</td><td>{{ sim }}</td><td>{{ sim }}</td></tr>
+        <tr><td>Enviar XML, dar ciência, conferir notas, comparar SPED, buscar agora</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ sim }}</td><td>{{ sim }}</td><td>{{ sim }}</td><td>{{ sim }}</td></tr>
+        <tr><td>Confirmar, desconhecer ou recusar operação (manifestação conclusiva)</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ sim }}</td><td>{{ sim }}</td><td>{{ sim }}</td></tr>
+        <tr><td>Cadastrar empresas, enviar certificados, fechar o mês, criar links</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ sim }}</td><td>{{ sim }}</td><td>{{ sim }}</td></tr>
+        <tr><td>Gerenciar usuários de perfil menor e ver a atividade</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ sim }}</td><td>{{ sim }}</td><td>{{ sim }}</td></tr>
+        <tr><td>Integrações, chaves de API, excluir empresa ou certificado, dados do escritório</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ sim }}</td><td>{{ sim }}</td></tr>
+        <tr><td>Exigir duas etapas de todos, transferir a titularidade</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ nao }}</td><td>{{ sim }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
 {% endblock %}

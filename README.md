@@ -9,7 +9,15 @@ Criado por Hesley.
 * Controle de certificados A1 com aviso de vencimento.
 * Compara SPED (EFD ICMS/IPI e Contribuições) na web e em programa para Windows.
 * Integração com o Domínio (API da Thomson Reuters ou pasta de importação) e API própria.
-* Vários escritórios na mesma instalação, cada um com seus usuários, perfis e empresas.
+* Painel de captura: situação de cada empresa, resposta da SEFAZ e histórico das consultas.
+* Fechamento mensal com pendências por empresa e pacote do mês (XML + planilha).
+* Relatórios por CFOP, UF, fornecedor, imposto, produto (NCM) e numeração faltante, com Excel.
+* Fornecedores e clientes com consulta do cadastro do CNPJ; links com validade para o cliente baixar as notas.
+* Central de downloads e histórico de importações; conferência de notas.
+* Perfis de acesso: Principal, Administrador, Gerente, Equipe, Consulta e Cliente.
+* Vários escritórios na mesma instalação, isolados entre si, com painel de administração (`/admin`).
+
+Apresentação e demonstração navegável: https://chagascontabil.github.io/synote/
 
 ## Rodar no computador (desenvolvimento)
 
@@ -36,6 +44,18 @@ em `%LOCALAPPDATA%\Synote`, nunca na pasta do código.
 & "$env:LOCALAPPDATA\Synote\venv\Scripts\python" scripts\demo.py
 ```
 
+**Primeiro escritório pela linha de comando** (gera uma senha provisória, trocada no primeiro acesso):
+
+```powershell
+& "$env:LOCALAPPDATA\Synoteenv\Scripts\python" -m synote criar-escritorio --nome "Meu Escritório" --responsavel "Nome" --email voce@exemplo.com.br --dono-do-sistema --senha-provisoria
+```
+
+**Site de apresentação** (página estática + demonstração com dados fictícios, publicada no GitHub Pages):
+
+```powershell
+& "$env:LOCALAPPDATA\Synoteenv\Scripts\python" scripts\site.py saida-do-site
+```
+
 **Testes:**
 
 ```powershell
@@ -60,6 +80,7 @@ HTTPS automático. O passo a passo, o backup e a troca de chaves estão em
 | `synote/worker.py` | Tarefas em segundo plano (buscas, envios, manutenção) |
 | `agente` | Programa de envio automático instalado no computador do emissor |
 | `desktop` | Compara SPED para Windows |
+| `site`, `scripts/site.py` | Página de apresentação e gerador da demonstração estática |
 | `tests` | Testes automáticos |
 
 ## Segurança

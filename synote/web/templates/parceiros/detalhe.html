@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block titulo %}{{ nome }}{% endblock %}
+{% block conteudo %}
+{% set eh_cliente = tipo == 'cliente' %}
+{% macro dia(texto) %}{% if texto and texto|length == 10 %}{{ texto[8:10] }}/{{ texto[5:7] }}/{{ texto[:4] }}{% else %}—{% endif %}{% endmacro %}
+{% macro sim_nao(valor, sim, nao) %}{% if valor is none %}—{% elif valor %}{{ sim }}{% else %}{{ nao }}{% endif %}{% endmacro %}
+<a class="voltar" href="/parceiros?tipo={{ tipo }}">{{ icone('esq') }} {{ 'Clientes' if eh_cliente else 'Fornecedores' }}</a>
+<div class="topo">
+  <h1>{{ nome }}</h1>
+  {% if outro %}<a class="btn" href="/parceiros/{{ doc|urlencode }}?tipo={{ outro }}">{{ icone('saida' if outro == 'cliente' else 'entrada') }} Ver como {{ outro }}</a>{% endif %}
+  <a class="btn primario" href="/notas?busca={{ doc|urlencode }}">{{ icone('notas') }} Ver notas</a>
+  <p class="sub num">{{ doc|doc }}{% if uf %} · {{ uf }}{% endif %} · {{ 'Cliente' if eh_cliente else 'Fornecedor' }}{% if cadastro and cadastro.situacao %} · <span class="selo {{ 'ok' if cadastro.situacao == 'ATIVA' else 'erro' }}">{{ cadastro.situacao|capitalize }}</span>{% endif %}</p>
+</div>
+
+<div class="numeros">
+  <div class="numero"><span class="chip">{{ icone('notas') }}</span><span>Notas</span><b>{{ quantidade|inteiro }}</b></div>
+  <div class="numero"><span class="chip {{ 'ciano' if eh_cliente else 'verde' }}">{{ icone('dinheiro') }}</span><span>Valor total</span><b>R$ {{ valor|moeda }}</b><small>Notas autorizadas</small></div>
+  <div class="numero"><span class="chip">{{ icone('relogio') }}</span><span>Primeira nota</span><b>{{ primeira|data }}</b></div>
+  <div class="numero"><span class="chip">{{ icone('relogio') }}</span><span>Última nota</span><b>{{ ultima|data }}</b></div>
+</div>
+
+<div class="grade-lado espaco">
+  <div class="pilha">
+    <section class="cartao">
+      <div class="cab"><h2>{{ icone('relatorios') }} Valor por mês</h2><span class="fraco">Últimos 12 meses</span></div>
+      <div class="corpo">
+        <svg class="grafico" viewBox="0 0 560 120" preserveAspectRatio="none" role="img" aria-label="Valor das notas por mês nos últimos 12 meses">
+          <line class="g-linha" x1="0" y1="100.5" x2="560" y2="100.5"/>
+          {% for g in grafico %}
+          <g>
+            <title>{{ g.rotulo }}: R$ {{ g.valor|moeda }}</title>
+            <rect class="{{ 'g-s' if eh_cliente else 'g-e' }}" x="{{ loop.index0 * 46 + 11 }}" y="{{ 100 - g.altura }}" width="26" height="{{ g.altura }}" rx="3"/>
+            <text x="{{ loop.index0 * 46 + 24 }}" y="116" text-anchor="middle">{{ g.rotulo }}</text>
+          </g>
+          {% endfor %}
+        </svg>
+      </div>
+    </section>
+
+    <section class="cartao">
+      <div class="cab"><h2>{{ icone('empresas') }} Empresas que {{ 'venderam para ele' if eh_cliente else 'compraram dele' }}</h2></div>
+      <div class="corpo sem-borda">
+        <table>
+          <thead><tr><th>Empresa</th><th class="dir">Notas</th><th class="dir">Valor</th></tr></thead>
+          <tbody>
+            {% for l in empresas %}
+            <tr data-href="/notas?empresa={{ l.empresa.id }}&amp;busca={{ doc|urlencode }}">
+              <td><a class="principal-txt" href="/notas?empresa={{ l.empresa.id }}&amp;busca={{ doc|urlencode }}">{{ l.empresa.nome }}</a><span class="sec num">{{ l.empresa.documento|doc }}</span></td>
+              <td class="dir num">{{ l.notas|inteiro }}</td>
+              <td class="dir num sem-quebra">{{ l.valor|moeda }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="pilha">
+    <section class="cartao">
+      <div class="cab">
+        <h2>{{ icone('certificados') }} Cadastro na Receita</h2>
+        {% if cadastro and eh_cnpj and pode(usuario, 'operador') %}
+        <form method="post" action="/parceiros/{{ doc|urlencode }}/consultar">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <input type="hidden" name="tipo" value="{{ tipo }}">
+          <button type="submit" class="btn pequeno so-icone" title="Consultar de novo" aria-label="Consultar de novo na Receita">{{ icone('atualizar') }}</button>
+        </form>
+        {% endif %}
+      </div>
+      {% if cadastro %}
+      <div class="corpo">
+        <dl class="dados curto">
+          <dt>Razão social</dt><dd>{{ cadastro.razao_social or '—' }}</dd>
+          {% if cadastro.fantasia %}<dt>Nome fantasia</dt><dd>{{ cadastro.fantasia }}</dd>{% endif %}
+          <dt>Situação</dt><dd>{% if cadastro.situacao %}<span class="selo {{ 'ok' if cadastro.situacao == 'ATIVA' else 'erro' }}">{{ cadastro.situacao|capitalize }}</span>{% if cadastro.situacao_desde %} <span class="fraco">desde {{ dia(cadastro.situacao_desde) }}</span>{% endif %}{% else %}—{% endif %}</dd>
+          <dt>Município</dt><dd>{{ cadastro.municipio or '—' }}{% if cadastro.uf %} · {{ cadastro.uf }}{% endif %}</dd>
+          <dt>Atividade</dt><dd>{% if cnae %}<span class="num">{{ cnae }}</span>{% endif %}{% if cadastro.cnae_descricao %} {{ cadastro.cnae_descricao }}{% elif not cnae %}—{% endif %}</dd>
+          <dt>Natureza jurídica</dt><dd>{{ cadastro.natureza or '—' }}</dd>
+          <dt>Porte</dt><dd>{{ cadastro.porte or '—' }}</dd>
+          <dt>Simples Nacional</dt><dd>{{ sim_nao(cadastro.simples, 'Optante', 'Não optante') }}</dd>
+          <dt>MEI</dt><dd>{{ sim_nao(cadastro.mei, 'Sim', 'Não') }}</dd>
+          <dt>Abertura</dt><dd class="num">{{ dia(cadastro.abertura) }}</dd>
+        </dl>
+        <p class="fraco espaco-cima">Consultado em {{ cadastro.consultado_em|datahora }}</p>
+      </div>
+      {% elif eh_cnpj %}
+      <div class="vazio compacto">
+        <p>Ainda não consultado.</p>
+        {% if pode(usuario, 'operador') %}
+        <form method="post" action="/parceiros/{{ doc|urlencode }}/consultar" class="espaco-cima">
+          <input type="hidden" name="_csrf" value="{{ csrf }}">
+          <input type="hidden" name="tipo" value="{{ tipo }}">
+          <button type="submit" class="btn">{{ icone('busca') }} Consultar na Receita</button>
+        </form>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="vazio compacto"><p>A consulta vale só para CNPJ.</p></div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

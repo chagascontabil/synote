@@ -11,6 +11,8 @@
     <input type="hidden" name="_csrf" value="{{ csrf }}">
     <button type="submit" class="btn"{{ ' disabled' if sem_cert or not empresa.ativo }}>{{ icone('atualizar') }} Buscar agora</button>
   </form>
+  {% endif %}
+  {% if pode(usuario, 'gerente') %}
   <a class="btn" href="/empresas/{{ empresa.id }}/editar">{{ icone('editar') }} Editar</a>
   {% endif %}
   <p class="sub num">{{ empresa.documento|doc }} · {{ empresa.uf }}{% if empresa.fantasia %} · {{ empresa.fantasia }}{% endif %}{% if not empresa.ativo %} · <span class="selo">Inativa</span>{% endif %}</p>
@@ -55,7 +57,7 @@
               <td class="dir num">{{ s.encontradas|inteiro }}</td>
               <td class="num quebra">{% if faltantes.get(s.id) %}{{ faltantes[s.id]|join(', ') }}{% else %}—{% endif %}</td>
               <td class="acoes">
-                {% if pode(usuario, 'operador') %}
+                {% if pode(usuario, 'gerente') %}
                 <form method="post" action="/empresas/{{ empresa.id }}/saidas/{{ s.id }}/remover">
                   <input type="hidden" name="_csrf" value="{{ csrf }}">
                   <button type="submit" class="btn liso so-icone" title="Parar de buscar esta série" aria-label="Parar de buscar a série {{ s.serie }}" data-confirmar="Parar de buscar a série {{ s.serie }}?" data-detalhe="As notas já encontradas continuam no cofre." data-ok="Parar busca" data-perigo>{{ icone('lixeira') }}</button>
@@ -68,7 +70,7 @@
         </table>
       </div>
       {% endif %}
-      {% if pode(usuario, 'operador') %}
+      {% if pode(usuario, 'gerente') %}
       <div class="corpo{{ ' borda-cima' if series }}">
         <form method="post" action="/empresas/{{ empresa.id }}/saidas" enctype="multipart/form-data">
           <input type="hidden" name="_csrf" value="{{ csrf }}">
@@ -107,7 +109,7 @@
         {% else %}
         <p class="suave">Sem certificado, o Synote não consegue buscar as notas desta empresa.</p>
         {% endif %}
-        {% if pode(usuario, 'operador') %}<a class="btn espaco-cima" href="/certificados">{{ 'Trocar certificado' if cert else 'Enviar certificado' }}</a>{% endif %}
+        {% if pode(usuario, 'gerente') %}<a class="btn espaco-cima" href="/certificados">{{ 'Trocar certificado' if cert else 'Enviar certificado' }}</a>{% endif %}
       </div>
     </section>
 

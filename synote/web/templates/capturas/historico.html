@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block titulo %}Histórico de captura{% endblock %}
+{% block conteudo %}
+<div class="topo">
+  <h1>Captura</h1>
+</div>
+
+<nav class="abas" aria-label="Captura">
+  <a href="/capturas">Situação</a>
+  <a class="ativo" href="/capturas/historico" aria-current="page">Histórico</a>
+</nav>
+
+<form class="filtros" method="get" action="/capturas/historico" data-auto>
+  <select name="empresa" aria-label="Empresa">
+    <option value="">Todas as empresas</option>
+    {% for e in empresas %}<option value="{{ e.id }}"{{ ' selected' if f.empresa == e.id }}>{{ e.nome }}</option>{% endfor %}
+  </select>
+  <select name="servico" aria-label="Serviço">
+    <option value="">Todos os serviços</option>
+    {% for codigo, rotulo in servicos.items() %}<option value="{{ codigo }}"{{ ' selected' if f.servico == codigo }}>{{ rotulo }}</option>{% endfor %}
+  </select>
+  <select name="resultado" aria-label="Resultado">
+    <option value="">Todos os resultados</option>
+    <option value="erro"{{ ' selected' if f.resultado == 'erro' }}>Só com erro</option>
+    <option value="novas"{{ ' selected' if f.resultado == 'novas' }}>Só com notas novas</option>
+  </select>
+  <input type="date" name="de" value="{{ f.de.isoformat() if f.de else '' }}" aria-label="Consultas a partir de">
+  <span class="ate">até</span>
+  <input type="date" name="ate" value="{{ f.ate.isoformat() if f.ate else '' }}" aria-label="Consultas até">
+  <button type="submit" class="btn">Filtrar</button>
+</form>
+
+<div class="resumo-lista">
+  <span><b class="num">{{ total|inteiro }}</b> {{ 'consulta' if total == 1 else 'consultas' }}</span>
+  {% if tem_filtro %}<a href="/capturas/historico">Limpar filtros</a>{% endif %}
+</div>
+
+{% if linhas %}
+<div class="tabela-caixa">
+  <table class="tabela-captura">
+    <thead>
+      <tr>
+        <th>Quando</th>
+        <th>Empresa</th>
+        <th>Serviço</th>
+        <th>Resultado</th>
+        <th>Mensagem</th>
+        <th class="dir" title="Notas novas">Novas</th>
+        <th class="dir" title="Notas atualizadas">Atual.</th>
+        <th class="dir" title="Eventos (cancelamentos, cartas de correção, manifestações)">Eventos</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for l in linhas %}
+      <tr>
+        <td class="num sem-quebra">
+          {{ l.c.iniciado_em|data('%d/%m %H:%M') }}
+          <span class="sec" title="Duração da consulta">{{ l.duracao }}</span>
+        </td>
+        <td>
+          <a class="principal-txt" href="/empresas/{{ l.c.empresa_id }}" title="{{ l.c.empresa.razao_social }}">{{ l.c.empresa.nome }}</a>
+          <span class="sec num">{{ l.c.empresa.documento|doc }}</span>
+        </td>
+        <td class="sem-quebra">{{ l.servico }}</td>
+        <td class="sem-quebra"><span class="selo {{ l.resultado[1] }}">{{ l.resultado[0] }}</span></td>
+        <td class="quebra">{{ l.mensagem }}</td>
+        <td class="dir num">{{ l.c.novos|inteiro }}</td>
+        <td class="dir num">{{ l.c.atualizados|inteiro }}</td>
+        <td class="dir num">{{ l.c.eventos|inteiro }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if total > por_pagina %}
+<div class="paginacao">
+  <span class="num">{{ ((pagina - 1) * por_pagina + 1)|inteiro }}–{{ ([pagina * por_pagina, total]|min)|inteiro }} de {{ total|inteiro }}</span>
+  {% if pagina > 1 %}
+  <a class="btn so-icone" href="/capturas/historico?{{ consulta }}{{ '&' if consulta }}pagina={{ pagina - 1 }}" title="Página anterior" aria-label="Página anterior">{{ icone('esq') }}</a>
+  {% else %}
+  <button type="button" class="btn so-icone" disabled aria-label="Página anterior">{{ icone('esq') }}</button>
+  {% endif %}
+  {% if pagina < paginas %}
+  <a class="btn so-icone" href="/capturas/historico?{{ consulta }}{{ '&' if consulta }}pagina={{ pagina + 1 }}" title="Próxima página" aria-label="Próxima página">{{ icone('dir') }}</a>
+  {% else %}
+  <button type="button" class="btn so-icone" disabled aria-label="Próxima página">{{ icone('dir') }}</button>
+  {% endif %}
+</div>
+{% endif %}
+
+{% else %}
+<div class="cartao">
+  <div class="vazio">
+    {{ icone('relogio') }}
+    {% if tem_filtro %}
+    <p>Nenhuma consulta com esses filtros.</p>
+    <a class="btn" href="/capturas/historico">Limpar filtros</a>
+    {% else %}
+    <p>Nenhuma consulta registrada ainda.</p>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

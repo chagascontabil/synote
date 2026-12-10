@@ -32,8 +32,8 @@ PK = BigInteger().with_variant(Integer, "sqlite")
 TS = DataHoraUTC
 
 # Papéis de usuário, do mais ao menos privilegiado
-PAPEIS = ("dono", "admin", "operador", "leitor", "cliente")
-PAPEL_NIVEL = {p: i for i, p in enumerate(reversed(PAPEIS))}  # cliente=0 ... dono=4
+PAPEIS = ("dono", "admin", "gerente", "operador", "leitor", "cliente")
+PAPEL_NIVEL = {p: i for i, p in enumerate(reversed(PAPEIS))}  # cliente=0 ... dono=5
 
 TIPOS_DOC = ("nfe", "nfce", "cte", "cteos", "mdfe", "nfse", "cfe")
 
@@ -48,8 +48,12 @@ class Tenant(Base):
     documento: Mapped[str | None] = mapped_column(String(14))
     plano: Mapped[str] = mapped_column(String(30), default="padrao")
     max_empresas: Mapped[int] = mapped_column(Integer, default=0)  # 0 = ilimitado
+    max_usuarios: Mapped[int] = mapped_column(Integer, default=0)  # 0 = ilimitado
     ativo: Mapped[bool] = mapped_column(Boolean, default=True)
     exigir_2fa: Mapped[bool] = mapped_column(Boolean, default=False)
+    email_avisos: Mapped[str | None] = mapped_column(String(254))  # recebe os avisos do escritório
+    telefone: Mapped[str | None] = mapped_column(String(30))
+    observacoes: Mapped[str | None] = mapped_column(Text)  # anotações do administrador do Synote
     criado_em: Mapped[datetime] = mapped_column(TS, default=agora)
 
 
@@ -258,6 +262,8 @@ class Documento(Base):
     nsu: Mapped[str | None] = mapped_column(String(20))
     tags: Mapped[list | None] = mapped_column(JSON)
     verificado_em: Mapped[datetime | None] = mapped_column(TS)  # última consulta de situação
+    conferido_em: Mapped[datetime | None] = mapped_column(TS)  # marcada como conferida pela equipe
+    conferido_por: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
     capturado_em: Mapped[datetime] = mapped_column(TS, default=agora)
     atualizado_em: Mapped[datetime] = mapped_column(TS, default=agora, onupdate=agora)
 
@@ -509,3 +515,110 @@ class Alerta(Base):
     atualizado_em: Mapped[datetime] = mapped_column(TS, default=agora, onupdate=agora)
 
     __table_args__ = (UniqueConstraint("tenant_id", "chave_unica", name="uq_alerta"),)
+
+
+class ConsultaLog(Base):
+    """Histórico das consultas de captura (uma linha por rodada de cada empresa e serviço)."""
+
+    __tablename__ = "consultas_log"
+
+    id: Mapped[int] = mapped_column(PK, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"))
+    empresa_id: Mapped[int] = mapped_column(ForeignKey("empresas.id", ondelete="CASCADE"), index=True)
+    servico: Mapped[str] = mapped_column(String(10))  # nfe | cte | nfse | sc | spnfce | serie | pendentes ...
+    iniciado_em: Mapped[datetime] = mapped_column(TS, default=agora)
+    duracao_ms: Mapped[int] = mapped_column(Integer, default=0)
+    ok: Mapped[bool] = mapped_column(Boolean, default=True)
+    cstat: Mapped[str | None] = mapped_column(String(10))
+    mensagem: Mapped[str | None] = mapped_column(String(500))
+    novos: Mapped[int] = mapped_column(Integer, default=0)
+    atualizados: Mapped[int] = mapped_column(Integer, default=0)
+    eventos: Mapped[int] = mapped_column(Integer, default=0)
+
+    empresa: Mapped[Empresa] = relationship(lazy="joined")
+
+    __table_args__ = (Index("ix_consulta_tenant_quando", "tenant_id", "iniciado_em"),)
+
+
+class Importacao(Base):
+    """Histórico dos envios de arquivos (tela, API ou programa de envio)."""
+
+    __tablename__ = "importacoes"
+
+    id: Mapped[int] = mapped_column(PK, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"))
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    usuario_nome: Mapped[str | None] = mapped_column(String(150))
+    origem: Mapped[str] = mapped_column(String(10), default="upload")  # upload | api | agente
+    descricao: Mapped[str | None] = mapped_column(String(250))  # nome do arquivo ou da chave de API
+    arquivos: Mapped[int] = mapped_column(Integer, default=0)
+    novos: Mapped[int] = mapped_column(Integer, default=0)
+    atualizados: Mapped[int] = mapped_column(Integer, default=0)
+    eventos: Mapped[int] = mapped_column(Integer, default=0)
+    ignorados: Mapped[int] = mapped_column(Integer, default=0)
+    erros: Mapped[list | None] = mapped_column(JSON)  # primeiras mensagens de erro
+    criado_em: Mapped[datetime] = mapped_column(TS, default=agora)
+
+    __table_args__ = (Index("ix_importacao_tenant_quando", "tenant_id", "criado_em"),)
+
+
+class Fechamento(Base):
+    """Fechamento mensal de uma empresa (competência conferida e encerrada pela equipe)."""
+
+    __tablename__ = "fechamentos"
+
+    id: Mapped[int] = mapped_column(PK, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"), index=True)
+    empresa_id: Mapped[int] = mapped_column(ForeignKey("empresas.id", ondelete="CASCADE"))
+    competencia: Mapped[str] = mapped_column(String(6))  # AAAAMM
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    usuario_nome: Mapped[str | None] = mapped_column(String(150))
+    observacao: Mapped[str | None] = mapped_column(String(500))
+    resumo: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # números no momento do fechamento
+    fechado_em: Mapped[datetime] = mapped_column(TS, default=agora)
+
+    __table_args__ = (UniqueConstraint("empresa_id", "competencia", name="uq_fechamento"),)
+
+
+class CadastroCNPJ(Base):
+    """Dados públicos de um CNPJ (cadastro da Receita Federal), guardados para não repetir consultas."""
+
+    __tablename__ = "cadastros_cnpj"
+
+    cnpj: Mapped[str] = mapped_column(String(14), primary_key=True)
+    razao_social: Mapped[str | None] = mapped_column(String(250))
+    fantasia: Mapped[str | None] = mapped_column(String(250))
+    situacao: Mapped[str | None] = mapped_column(String(30))  # ATIVA | BAIXADA | INAPTA | SUSPENSA | NULA
+    situacao_desde: Mapped[str | None] = mapped_column(String(10))
+    uf: Mapped[str | None] = mapped_column(String(2))
+    municipio: Mapped[str | None] = mapped_column(String(120))
+    cnae: Mapped[str | None] = mapped_column(String(10))
+    cnae_descricao: Mapped[str | None] = mapped_column(String(250))
+    natureza: Mapped[str | None] = mapped_column(String(150))
+    porte: Mapped[str | None] = mapped_column(String(60))
+    simples: Mapped[bool | None] = mapped_column(Boolean)
+    mei: Mapped[bool | None] = mapped_column(Boolean)
+    abertura: Mapped[str | None] = mapped_column(String(10))
+    dados: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+    consultado_em: Mapped[datetime] = mapped_column(TS, default=agora)
+
+
+class Compartilhamento(Base):
+    """Link com validade para o cliente baixar as notas de uma empresa sem ter usuário."""
+
+    __tablename__ = "compartilhamentos"
+
+    id: Mapped[int] = mapped_column(PK, primary_key=True)
+    tenant_id: Mapped[int] = mapped_column(ForeignKey("tenants.id", ondelete="CASCADE"), index=True)
+    empresa_id: Mapped[int] = mapped_column(ForeignKey("empresas.id", ondelete="CASCADE"))
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    descricao: Mapped[str | None] = mapped_column(String(150))
+    filtros: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)  # período, operação, tipo
+    expira_em: Mapped[datetime] = mapped_column(TS)
+    acessos: Mapped[int] = mapped_column(Integer, default=0)
+    ultimo_acesso_em: Mapped[datetime | None] = mapped_column(TS)
+    revogado: Mapped[bool] = mapped_column(Boolean, default=False)
+    criado_em: Mapped[datetime] = mapped_column(TS, default=agora)
+
+    empresa: Mapped[Empresa] = relationship(lazy="joined")

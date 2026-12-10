@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titulo %}Novo escritório{% endblock %}
+{% block largura %} estreito{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="/admin">{{ icone('esq') }} Administração</a>
+<div class="topo"><h1>Novo escritório</h1></div>
+
+<form method="post" action="/admin/escritorios" class="cartao">
+  <div class="corpo">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    {% if erro %}<div class="erro-campo" role="alert">{{ icone('alerta') }}<span>{{ erro }}</span></div>{% endif %}
+    <div class="campo">
+      <label for="nome">Nome do escritório</label>
+      <input type="text" id="nome" name="nome" value="{{ dados.nome or '' }}" maxlength="200" required autofocus>
+    </div>
+    <div class="campo">
+      <label for="documento">CNPJ</label>
+      <input type="text" id="documento" name="documento" value="{{ dados.documento or '' }}" maxlength="18" inputmode="numeric" autocomplete="off">
+    </div>
+    <div class="campos-2">
+      <div class="campo">
+        <label for="dono_nome">Responsável</label>
+        <input type="text" id="dono_nome" name="dono_nome" value="{{ dados.dono_nome or '' }}" maxlength="150" required>
+      </div>
+      <div class="campo">
+        <label for="dono_email">E-mail principal</label>
+        <input type="email" id="dono_email" name="dono_email" value="{{ dados.dono_email or '' }}" maxlength="254" autocomplete="off" required>
+      </div>
+    </div>
+    <div class="campos-3">
+      <div class="campo">
+        <label for="plano">Plano</label>
+        <input type="text" id="plano" name="plano" value="{{ dados.plano or 'padrao' }}" maxlength="30">
+      </div>
+      <div class="campo">
+        <label for="max_empresas">Limite de empresas</label>
+        <input type="number" id="max_empresas" name="max_empresas" value="{{ dados.max_empresas or 0 }}" min="0" max="100000">
+      </div>
+      <div class="campo">
+        <label for="max_usuarios">Limite de usuários</label>
+        <input type="number" id="max_usuarios" name="max_usuarios" value="{{ dados.max_usuarios or 0 }}" min="0" max="100000">
+      </div>
+    </div>
+    <p class="ajuda espaco-baixo">Limite 0 = sem limite. O responsável recebe um link para criar a senha.</p>
+    <div class="form-acoes">
+      <button type="submit" class="btn primario">Criar escritório</button>
+      <a class="btn liso" href="/admin">Cancelar</a>
+    </div>
+  </div>
+</form>
+{% endblock %}
