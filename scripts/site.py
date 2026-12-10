@@ -231,7 +231,8 @@ def gerar(saida: Path) -> None:
     for arq in (RAIZ / "site").iterdir():
         if arq.is_file():
             shutil.copy2(arq, saida / arq.name)
-    shutil.copy2(RAIZ / "synote" / "web" / "static" / "img" / "synote.svg", saida / "synote.svg")
+    for nome in ("simbolo-escuro.png", "favicon.png", "favicon.ico", "apple-touch-icon.png"):
+        shutil.copy2(RAIZ / "synote" / "web" / "static" / "img" / nome, saida / nome)
     shutil.copytree(RAIZ / "synote" / "web" / "static", tour / "static", dirs_exist_ok=True)
     (saida / ".nojekyll").write_text("", encoding="utf-8")
 

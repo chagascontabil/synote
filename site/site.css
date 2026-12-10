@@ -24,6 +24,7 @@ a { color: inherit; text-decoration: none; }
 .topo, main, footer { width: min(1120px, 100% - 48px); margin-inline: auto; }
 .topo { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 0; }
 .marca { display: inline-flex; align-items: center; gap: 11px; font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.marca .note { color: #14BA85; }
 .topo nav { display: flex; align-items: center; gap: 26px; font-size: 14.5px; color: var(--texto-2); }
 .topo nav a:hover { color: #fff; }
 

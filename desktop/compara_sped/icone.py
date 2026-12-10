@@ -1,7 +1,7 @@
 """Gera o ícone do programa (synote.ico) só com a biblioteca padrão.
 
-Mesmo desenho de ``synote/web/static/img/synote.svg``: quadrado arredondado
-verde-petróleo com os traços brancos. Uso: ``python icone.py [destino.ico]``.
+Desenho próprio do programa: quadrado arredondado verde-petróleo com os
+traços brancos. Uso: ``python icone.py [destino.ico]``.
 """
 
 from __future__ import annotations
