@@ -47,13 +47,13 @@ em `%LOCALAPPDATA%\Synote`, nunca na pasta do código.
 **Primeiro escritório pela linha de comando** (gera uma senha provisória, trocada no primeiro acesso):
 
 ```powershell
-& "$env:LOCALAPPDATA\Synoteenv\Scripts\python" -m synote criar-escritorio --nome "Meu Escritório" --responsavel "Nome" --email voce@exemplo.com.br --dono-do-sistema --senha-provisoria
+& "$env:LOCALAPPDATA\Synote\venv\Scripts\python" -m synote criar-escritorio --nome "Meu Escritório" --responsavel "Nome" --email voce@exemplo.com.br --dono-do-sistema --senha-provisoria
 ```
 
 **Site de apresentação** (página estática + demonstração com dados fictícios, publicada no GitHub Pages):
 
 ```powershell
-& "$env:LOCALAPPDATA\Synoteenv\Scripts\python" scripts\site.py saida-do-site
+& "$env:LOCALAPPDATA\Synote\venv\Scripts\python" scripts\site.py saida-do-site
 ```
 
 **Testes:**
